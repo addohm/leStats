@@ -10,3 +10,4 @@ All notable changes to leStats. The format follows
 
 - Standard docs: README, CLAUDE, CHANGELOG, DEPLOY, SECURITY and ROADMAP (2026-11-29).
 - Filled in the docs with what's known so far (no code yet) and open questions (2026-11-29).
+- The plan in ROADMAP.md: every class and spec, defaults from Wowhead's Forever guides, an advanced mode to tune and reset them; README, CLAUDE, DEPLOY and SECURITY describe it (2026-11-29).

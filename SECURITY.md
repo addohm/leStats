@@ -7,9 +7,16 @@ vulnerability.
 
 ## Secrets
 
-TODO: which secrets leStats uses, where each one lives, and how to rotate it.
-Never commit them.
+None planned: the addon reads only the player's own stats and the target's
+level, and sends nothing to other players or anywhere else. The planned update
+script only downloads public data (WoWSims Forever on GitHub). Never commit
+secrets all the same.
 
 ## Access
 
-TODO: who can deploy, push, or reach production, and how that's granted.
+The code lives at `addohm/leStats` on GitHub, owned by addohm; this workspace
+pushes to it with a deploy key. Releases are uploaded to CurseForge and Wago by
+the owner.
+
+TODO: will the repository be public, and under which license (leProfit and leRep
+are public, GPLv3)?

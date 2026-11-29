@@ -1,18 +1,25 @@
 # leStats
 
-Early days: nothing is built yet, only the project docs.
+A WoW: Forever addon for every class and spec: a small, quiet readout of the
+stats that matter for your spec (hit, expertise, crit and its cap, weapon skill,
+spell hit, healing, Defense, avoidance...), measured against a level 63 raid
+boss or your target, and coloured so you can see at a glance what's capped and
+what isn't. The targets come from each spec's Wowhead Forever guide; advanced
+mode lets you tune them and reset them.
 
-TODO: one or two sentences on what this is and who it's for.
+**Not built yet.** The design is in [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
 
-Clone `addohm/leStats` from GitHub. There is nothing to install or run yet.
-
-TODO: setup steps once there is code.
+There is nothing to install yet. Once there is, it will install like the
+owner's other addons: clone `addohm/leStats` on the Windows PC and run
+`tools\install_forever.cmd`, which copies the addon into
+`_forever_\Interface\AddOns\leStats`.
 
 ## Usage
 
-TODO: how to use it, once it exists.
+Planned: `/lestats` opens the settings; `/lestats lock | unlock | reset |
+compact | test | help`. See ROADMAP.md for the full plan.
 
 ## Docs
 

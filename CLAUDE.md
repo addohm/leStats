@@ -4,11 +4,21 @@ Orientation for Claude working on leStats. Read this first.
 
 ## What this is
 
-Nothing is built yet: the repo (GitHub `addohm/leStats`) holds only the
-standard docs. There is no code, config or plan in it so far.
+leStats is a WoW: Forever addon (Interface 16001): a small readout of the stats
+that matter for the player's spec, against a level 63 boss or the target's level,
+coloured against each stat's target. Every class and spec has a profile with
+defaults from Wowhead's Forever guides; advanced mode lets the player tune them
+and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
+WeakAura, which it keeps full parity with.
 
-TODO: what is leStats? The name follows the le-prefixed WoW Forever addons
-(leBoof, leProfit, leRep...): is it one of those, and what should it track?
+**Nothing is built yet.** The plan is in ROADMAP.md (*The plan*), drafted
+2026-11-29 and waiting for the owner's go, with open questions at its end. Don't
+write code until the owner says so; discuss changes to the plan first.
+
+The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
+the APIs from Blizzard's Forever UI code (`github.com/Gethe/wow-ui-source`,
+branch `forever`, the `Camelot` folders). Check both before trusting a number or
+an API; never fill gaps from memory of original Classic.
 
 ## Layout
 
@@ -16,7 +26,12 @@ TODO: what is leStats? The name follows the le-prefixed WoW Forever addons
   standard docs
 - `CLAUDE.md`: this file
 
-Add the code folders here as they appear.
+Planned (ROADMAP *Next*), following leBoof/lecdm/leProfit: `leStats/` (the
+addon: `.toc`, `Build.lua`, `Core.lua`, feature files, `UI/`, generated
+`Data/Guides.lua`), `tools/` (`install_forever.cmd`, `gen_data.py`,
+`update_data.cmd/.py`, `make_release.py`), `tests/` (lupa runner, fake client,
+smoke test), `release/`, `art/`, plus TESTING.md and LISTING.md. Update this list
+as they appear.
 
 ## Workflow
 
@@ -35,7 +50,15 @@ Add the code folders here as they appear.
 
 ## Conventions
 
-TODO: none set yet; fill in with the first code (language, style, naming).
+Set with the first code; the plan is to follow the sibling addons (leBoof,
+lecdm, leProfit in the workspaces next to this one):
+
+- Lua 5.1, no libraries (LibSharedMedia optional, fonts only), tabs, `local _, ns = ...`.
+- Names: `leStats` folder and title, `leStatsCharDB` (per character), `/lestats`,
+  `leStats-<version>.zip`, tags `v<version>`.
+- Version alone in any UI; the build number only in chat.
+- Check every stat value with `issecretvalue` before maths; events, not timers.
+- Guide data is generated from `tools/guides.json`; never edit `Data/Guides.lua`.
 
 ## Don't
 

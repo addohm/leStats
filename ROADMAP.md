@@ -3,14 +3,369 @@
 What's done for leStats, and what's next. Update it in the same commit as the
 change.
 
+## The plan (drafted 2026-11-29, waiting for the owner's go)
+
+leStats is a WoW: Forever addon: a small, quiet readout of the stats that matter for the
+player's spec, measured against a level 63 raid boss (or the hostile target's level) and
+coloured so it's clear at a glance what's capped, what isn't, and what's wasted.
+
+It started as a rebuild of the owner's Classic WeakAura "Physical DPS Stats"
+(https://wago.io/enNZAVX4m, v1.0.2), which covered Warriors and Rogues only. The owner then
+widened it on 2026-11-29: **every class and spec**, each with defaults taken from a guide, and
+an **advanced mode** where the player tunes those defaults and can reset them.
+
+Decided by the owner, 2026-11-29:
+
+- One profile per **spec** (Arms, Fury, Protection, Feral cat, Feral bear, ...), picked
+  automatically, with a manual override.
+- Defaults come from **Wowhead's Forever stat-priority guides**, one per spec.
+- Advanced mode tunes **targets and lines**: each stat's target, which lines show, and their
+  order.
+- Tuning is saved **per character**.
+- Name: leStats (repo `addohm/leStats`); folder, `.toc`, title, SavedVariables and frames all
+  use it; the slash command is `/lestats`.
+
+Sources for every number below: the WoWSims Forever engine (`github.com/wowsims/forever`, read
+at commit 0b9749a, 2026-11-29) for the maths, Blizzard's Forever UI code
+(`github.com/Gethe/wow-ui-source`, branch `forever`, 1.60.1 build 71139, commit d9c22e3) for
+which APIs exist, and the Wowhead Forever guides (listed under *Spec defaults*) for what each
+spec aims for.
+
+### WeakAura parity (kept, all of it)
+
+The WeakAura is one left-justified text block, 10 pt outlined, updated every frame, for
+Warriors and Rogues. Every line it had stays, with Forever's maths:
+
+| WeakAura line | What it did | leStats |
+|---|---|---|
+| Crit: X% / cap% | `GetCritChance()` vs a crit cap; red when over | Melee **Crit** line, Forever cap |
+| Hit: X% | green at 6% (skill ≥ def−10) or 9% | Melee **Hit** line, Forever cap (8% vs 63) |
+| Skill: N | main-hand skill; green at ≥ def−15 | **Weapon skill** line, rank (+mod) / max |
+| Attack Power: N | base + buffs + debuffs | **Attack power** line |
+| Damage: N% | `UnitDamage` modifier; white at 100, green above, red below | **Damage** line, same colours |
+
+Its hidden value (the boss's leftover miss/dodge/glancing) becomes an optional **Attack table**
+line. Target defense is target level × 5; no target or an unreadable level counts as 63.
+
+### Profiles
+
+- A profile is one spec's list of **lines**, each with: shown or not, its place in the list,
+  and (for capped stats) a **target** and how it's judged (*reach it*, or *don't go over it*).
+  Every profile also records the guide it came from (URL, the date it was read, the patch).
+- 28 profiles: 3 per class, plus Feral split into cat and bear. Shaman tanking has no Wowhead
+  Forever stat guide (open question 3).
+- **Which profile:** the talent tree with the most points spent, read the way Blizzard's Forever
+  talent frame does it (`C_ClassTalents.GetActiveConfigID()`, `C_Traits.GetConfigInfo().treeIDs`,
+  `C_Traits.GetGroupDisplayInfoByTreeID`, `C_Traits.GetGroupCurrencyInfo(...).spent`). Forever
+  has only one spec ID per class, so `C_SpecializationInfo.GetSpecialization` can't tell the
+  trees apart. Druids in Bear form use the bear profile, otherwise the Feral tree means cat.
+  No points spent (low level) means the class's first DPS profile. A per-character override
+  ("always use Protection") beats the detection.
+- Re-checked on `TRAIT_CONFIG_UPDATED`, `ACTIVE_COMBAT_CONFIG_CHANGED`, `PLAYER_TALENT_UPDATE`,
+  `CHARACTER_POINTS_CHANGED`, `ACTIVE_TALENT_GROUP_CHANGED` (dual spec) and
+  `UPDATE_SHAPESHIFT_FORM`.
+- Loads for every class and is on for every class (the WeakAura was Warrior and Rogue only, and
+  locked to one character name; leStats has no name gating).
+
+### Lines
+
+Grouped by family. A profile uses lines from any family (Enhancement uses melee and spell).
+
+**Melee** (vs the target, main hand unless noted)
+
+- **Hit:** `GetCombatRatingBonus(CR_HIT_MELEE) + GetHitModifier()`, e.g. `6.3%  −1.7`
+  (what's still needed). A second figure for white swings only while dual-wielding
+  (`IsDualWielding()`).
+- **Expertise:** `GetExpertise()` (main hand %), progress to the dodge soft cap and, in profiles
+  that attack from the front (tanks), to the parry hard cap.
+- **Crit:** `GetCritChance()` against the crit cap, e.g. `24.7% / cap 45.5`; shows the headroom.
+- **Weapon skill:** `rank (+modifier) / maxRank` from `C_SkillInfo.GetSkillLineInfoByID`, the
+  skill line picked like Blizzard's sheet (`PaperDollFrame_GetEquippedWeaponSkillID`): weapon
+  subclass → line (1H sword 43, 1H axe 44, bow 45, gun 46, 1H mace 54, 2H sword 55, staff 136,
+  2H mace 160, 2H axe 172, dagger 173, thrown 176, crossbow 226, wand 228, polearm 229, fist and
+  unarmed 162), any druid form → Feral Combat 3014, shields and relics → none.
+- **Glancing:** chance and damage penalty from the game's own `GetGlancingBlowChance(skill,
+  def)` and `GetGlancingBlowPenalty(skill, def)` (what the Forever Skills tab uses).
+- **Attack power:** `UnitAttackPower` base + buffs + debuffs (white, information only).
+- **Damage:** `UnitDamage` modifier × 100; white at 100, green above, red below.
+- **Attack table** (optional, off by default): the boss's leftover miss / dodge / parry /
+  glancing on one compact line.
+
+**Ranged** (Hunters, and anyone with a ranged weapon the profile cares about)
+
+- **Ranged hit:** `GetCombatRatingBonus(CR_HIT_RANGED) + GetRangedHitModifier()`; cap as melee
+  specials (8% vs 63 at 300 skill). Ranged attacks can't be dodged, parried or glance.
+- **Ranged crit:** `GetRangedCritChance()`, with the suppression it loses vs the target.
+- **Ranged attack power:** `UnitRangedAttackPower`.
+- **Ranged skill:** as weapon skill, ranged slot.
+
+**Spell**
+
+- **Spell hit:** `GetCombatRatingBonus(CR_HIT_SPELL) + GetSpellHitModifier()` vs the spell cap
+  (17% vs 63; Forever has no 1% miss that can't be removed). Whether this includes school-only
+  talent hit (Arcane Focus, Shadow Focus, Elemental Precision, Suppression...) must be checked in
+  game first; if it doesn't, the profile adds the talent's rank read from the talent tree.
+- **Spell crit:** `GetSpellCritChance()` (Forever's sheet calls it with no school).
+- **Spell damage:** `GetSpellBonusDamage(school)` for the spec's school (Fire mage fire, Shadow
+  priest shadow...); Blizzard's sheet shows the lowest of schools 2-7. Tunable in advanced mode.
+- **Spell penetration:** `GetSpellPenetration()`.
+- **Haste:** `UnitSpellHaste("player")` (melee profiles: `GetMeleeHaste()`, ranged:
+  `GetRangedHaste()`).
+
+**Healing**
+
+- **Healing:** `GetSpellBonusHealing()`.
+- **Regen:** `GetManaRegen()` (not casting, casting) × 5, shown as per 5 seconds; MP5 counts in
+  both, Spirit only outside the five-second rule except the share from talents like Meditation.
+- **Spirit, Intellect / max mana:** `UnitStat`, `UnitPowerMax`.
+- Healing spells can't miss, so healer profiles hide hit.
+
+**Tank** (vs the boss attacking the player, from the front)
+
+- **Defense:** `UnitDefenseSkill("player")`, shown `432 (+12) / 440`: 440 is where a level 63
+  boss can no longer crit (its 5.6% crit, less 0.04% per point of Defense above 300).
+- **Avoidance:** miss + dodge + parry + block vs 63 (`GetDodgeChance`, `GetParryChance`,
+  `GetBlockChance`, Defense for miss), against the 102.4% that pushes crushing blows off the
+  table (WoWSims' figure on character-sheet values).
+- **Block value:** `GetShieldBlock()`, only with a shield (`C_PaperDollInfo.OffhandHasShield`).
+- **Armor:** `UnitArmor` and its reduction vs 63
+  (`C_PaperDollInfo.GetArmorEffectivenessAgainstTarget`, or vs level 63 without a target).
+- **Health:** `UnitHealthMax("player")`.
+
+### Formulas (vs a target of level L)
+
+`d` = min(L − 60, 3), so a skull counts as 63. `def` = 5 × (60 + d). `skill` = the weapon's
+`rank + modifier`; `cappedSkill` = min(skill, 5 × player level). `sd` = def − skill;
+`bsd` = def − cappedSkill (skill above the level maximum doesn't change parry, glancing chance
+or crit suppression). All in percent. From `sim/core/target.go:534-594`,
+`spell_result.go:240-332`, `unit.go:1200-1245`, `character_sheet.go:62-81`:
+
+- **Miss (specials, ranged):** 5 + 0.2·sd if sd > 10, else 5 + 0.1·sd; less hit; never below 0.
+  Vs 63 at 300 skill: **8%**. 305 skill: 6%. 308: 5.7%. (No hit suppression: 8, not 9.)
+- **Miss (white swings, dual-wielding):** the above + 19, so **27%** vs 63.
+- **Dodge:** 5 + 0.1·sd, less expertise: **6.5%** vs 63.
+- **Parry** (front only): 5 + 0.6·bsd if bsd > 10, else 5 + 0.1·bsd, less expertise: **14%** vs
+  63 whatever the skill.
+- **Block** (front only): min(5, 5 + 0.1·sd): **5%** vs 61-63.
+- **Glancing** (white only): chance 10 + 2·bsd, so 10/20/30/40% vs 60-63, never lowered by skill;
+  damage 65% of normal at 300 skill vs 63, 85% at 305, 95% at 308+. The game's
+  `GetGlancingBlowChance` / `GetGlancingBlowPenalty` give both; the formula is the test.
+- **Crit suppression:** 0.2·bsd (or 0.04·bsd when the target is lower), plus 1.8 vs level 63+
+  (the 1.8 only applies as far as the player has crit beyond class base and Agility; leStats
+  assumes the full 1.8): **4.8%** vs 63. Melee and ranged only; spells have none.
+- **Melee crit cap:** 100 − glancing − white miss left − dodge left − (parry left + block, front
+  only) + suppression. Headroom = cap − sheet crit; over the cap is wasted crit.
+- **Spell miss:** 4/5/6% vs 60/61/62 (4 + d), **17%** vs 63; less spell hit; never below 0.
+- **Boss vs player (tank):** boss crit 5 + 0.2·d (**5.6%** vs 63), less 0.04 per Defense point
+  above 300: 0 at **440**. Each of the player's miss, dodge, parry and block drop 0.2 per level
+  of d. Crushing blows: 15% from a level 63 boss, pushed off by avoidance ≥ 102.4%.
+- **Hit and expertise against the WeakAura's Classic numbers:** Forever hit is rating + modifier
+  (10 rating = 1%); one hit rating feeds melee, ranged and spell. Expertise (10 rating = 1%)
+  takes 1:1 off both dodge and parry. Other level-60 ratings: crit 14, haste 10, dodge 12, parry
+  15, block 5 per 1%; Defense 1 per point.
+
+### Colours and targets
+
+- Status colours, muted: green `#5BD16B` at the target, amber `#E6B84D` within 1% of it (the band
+  is an option), red `#E05A5A` short of it, neutral `#D8D8D8` for lines with no target.
+- *Don't go over* targets (the crit cap) are green under and red over.
+- Option: a 6 px status dot before the value instead of colouring the text.
+- Where a value can't be read yet (no weapon, form change mid-way), the line shows `–`.
+
+### Advanced mode
+
+- Off by default: the readout uses the guide's defaults and the settings show only the look and
+  behaviour options.
+- On, the settings gain a **Profile** page for the spec in use (and a picker for the others):
+  - every line with a show box and up/down to reorder;
+  - for lines with a target, an edit box with the guide's value beside it (`guide 8.0`) and a
+    **Reset** for that line;
+  - **Reset this spec** and **Reset all specs**, each asking first;
+  - the guide's title, date and link (a copy box: addons can't open a browser).
+- A tuned target puts a small dim `*` after its label on the readout, so it's clear the player
+  is off the guide. The tooltip names the guide value.
+- Only what the player changed is saved; untouched lines follow the guide data, so a guide
+  update reaches them automatically.
+
+### Look and feel
+
+```
+vs Boss (63)          Protection
+Defense       432 (+12) / 440
+Avoidance        71.2 / 102.4
+Hit                8.0%     ✓
+Expertise         3.1 / 6.5
+Crit        24.7% / cap 45.5
+Attack power             1252
+Damage                   100%
+```
+
+- One block, label left and value right in aligned columns, about 150-170 px wide; no title bar,
+  no thick border. Header: `vs Boss (63)` with no hostile target, else `vs <level>`; the profile
+  name on the right, dim.
+- Background: none, or a subtle dark panel (about 35% alpha, 1 px soft edge). Toggle.
+- The game's default UI font, 10-11 pt, thin outline or shadow; values a little brighter than
+  labels. Optional font choice through LibSharedMedia if it's installed (no other libraries).
+- Fade: full opacity in combat or with a hostile target, about 40% otherwise (option, or hide);
+  a smooth 0.2 s fade.
+- Click-through when locked; unlock to drag; scale 0.6-1.6; snapped to whole pixels.
+- **Compact** option: one line, e.g. `Hit 8.0 ✓  Exp 3.1  Crit 24.7/45.5  AP 1252`.
+- Version alone in the UI; the build only in chat (login line, `/lestats help`).
+
+### Settings and commands
+
+- Options: look (background, font size, outline, dot or text colour, amber band, scale, compact,
+  fade alpha or hide, lock), behaviour (on/off for this character, profile override, the
+  front/behind choice for the profile), per-line show boxes, and the Advanced switch. Where they
+  live is open question 1.
+- `/lestats` opens the settings; `/lestats lock | unlock | reset | compact | test | help |
+  status | debug | perf`. `test` shows sample values to place the frame; `reset` puts the frame
+  back and asks before resetting settings.
+- A minimap button and the addon compartment entry, as the other addons (minimap angle 175,
+  clear of Nothing Wasted at 200).
+- Moving the frame and changing settings wait until combat ends (`PLAYER_REGEN_ENABLED`).
+
+### Saved data
+
+- `leStatsCharDB` (SavedVariablesPerCharacter): look, position, the profile override, and the
+  player's changes per profile (`tuned[profile][line] = { target, shown, order }`), plus a
+  `version` field for later migrations.
+- Defaults live in `ns.DEFAULTS` and the guide data; `CopyDefaults` fills in what's missing.
+
+### Forever rules it keeps to
+
+- `## Interface: 16001`, installed to `_forever_\Interface\AddOns\leStats`.
+- Reads only the player's own stats, the target's level and whether it's hostile, nothing
+  else: no combat log, no other units' health or threat.
+- **Secret values:** Forever tags nearly every stat API `SecretWhenUnitStatsRestricted`
+  (`GetCritChance`, the hit modifiers, `GetCombatRatingBonus`, `GetExpertise`, `UnitAttackPower`,
+  `UnitDamage`, `UnitDefenseSkill`, `GetDodgeChance`...). Every value is checked with
+  `issecretvalue` before any maths. While stats are secret, leStats keeps the last readable
+  values, dims the block and says why in the tooltip, and catches up when they're readable
+  again. `UnitLevel`, `UnitCanAttack` and `C_SkillInfo` aren't tagged; they're guarded anyway
+  (nil, −1, secret → 63). Never a Lua error.
+- **Events, not timers:** no OnUpdate. Recalculate on `UNIT_STATS`, `UNIT_ATTACK_POWER`,
+  `UNIT_RANGED_ATTACK_POWER`, `UNIT_DAMAGE`, `UNIT_RANGEDDAMAGE`, `UNIT_ATTACK_SPEED`,
+  `UNIT_SPELL_HASTE`, `UNIT_ATTACK`, `UNIT_RESISTANCES`, `COMBAT_RATING_UPDATE`,
+  `SPELL_POWER_CHANGED`, `PLAYER_DAMAGE_DONE_MODS`, `PLAYER_EQUIPMENT_CHANGED`,
+  `UNIT_INVENTORY_CHANGED`, `SKILL_LINES_CHANGED`, `UNIT_AURA` (player), `UNIT_LEVEL`,
+  `PLAYER_TARGET_CHANGED`, `UPDATE_SHAPESHIFT_FORM`, `PLAYER_ENTERING_WORLD`,
+  `ADDON_RESTRICTION_STATE_CHANGED` and the talent events above; all coalesced into at most one
+  update per frame. The fade is the only animation.
+- Works in combat; display only, nothing automated, no protected calls.
+
+### Guide data and the update script
+
+- The defaults live in `tools/guides.json` (per spec: guide URL, title, date read, patch, the
+  priority list as written, and the lines with their targets). `tools/gen_data.py` turns it into
+  `leStats/Data/Guides.lua`, which is never edited by hand.
+- Wowhead blocks scripts, so guide changes are read by Claude when asked ("check the guides")
+  and written into `guides.json` with the date.
+- `tools/update_data.cmd` / `.py`, owner-run, like leProfit's: pull, fetch the WoWSims Forever
+  spec caps (`ui/specs/*/*/spec.ts`) and list any that differ from `guides.json`, regenerate
+  the data, run the tests, offer to commit, push and install.
+
+### Done means
+
+- On a level 60 Warrior with no target, the block reads `vs Boss (63)`, and hit, expertise and
+  the crit cap match the WoWSims Forever character sheet for the same gear within 0.1%.
+- Each role checked once in game: a melee DPS, a hunter, a caster, a healer, a tank (Defense and
+  avoidance against the character sheet).
+- The right profile is picked after a respec, a dual-spec swap and a druid form change.
+- Swapping a weapon, gaining a buff or targeting a lower-level mob updates within a frame,
+  without a hitch.
+- Advanced mode: a tuned target survives `/reload` and logout, shows its `*`, and each reset
+  puts the guide value back.
+- No Lua errors in instances, in combat, or with secret values.
+
+### Open questions for the owner
+
+1. **Where the settings live.** The proposal asked for the Options → AddOns panel built with the
+   vertical-layout Settings API. leBoof, leproc and lecdm instead use their own window (the
+   house widgets) plus a small Options → AddOns entry that opens it. The advanced editor (guide
+   value beside each target, a reset per line, reordering) doesn't fit the vertical layout's
+   checkbox/slider/dropdown rows well. My pick: the own window, with the Options entry.
+2. **When a guide disagrees with the game's maths.** Fury's guide says hit to 9% (the Classic
+   figure; Forever's cap is 8%) and weapon skill to 305 (the Rogue guides say 308). Some
+   guides leave a stat out that the spec still has (Fury: expertise). My pick: the guide's
+   number as written, with the maths' number in the line's tooltip and listed in `guides.json`
+   as a known difference, and stats a guide leaves out shown with the WoWSims cap and marked
+   "not in the guide".
+3. **Shaman tank:** there's a Shaman tank dungeon guide on Wowhead but no stat-priority guide.
+   My pick: a Shaman tank profile with the tank lines and Prot Warrior's targets (Defense 440,
+   hit 8, expertise 6.5/14), marked "no guide yet". Or leave it out until there's a guide.
+4. **The proposal's "tank" option** (expertise to 14% automatically in Defensive Stance with a
+   shield). With per-spec profiles the Protection profile already attacks from the front. My
+   pick: a per-profile "attacking from the front" setting, on for tank profiles, and no stance
+   detection.
+
+## Spec defaults (from Wowhead's Forever guides, read 2026-11-29)
+
+Every guide is at `https://www.wowhead.com/forever/guide/classes/<class>/<spec>/stat-priority-pve-<role>`.
+Most say their order is speculative (the beta was capped at level 30). Targets are vs a level 63
+boss. Read through search results (Wowhead blocks direct reads); each will be checked again when
+`guides.json` is written.
+
+| Profile | Guide's priority | Targets |
+|---|---|---|
+| Arms | Hit to 8 > Expertise to 6.5 > Crit > Str > Agi > Haste > Hit past 8 | hit 8, exp 6.5 |
+| Fury | Weapon skill to 305 > Hit to 9 > Crit > Str > Agi > Sta | skill 305, hit 9 (Q2) |
+| Protection (warrior), guide 2026-11-21, 1.60.1 | defensive / balanced / offensive lists; Defense 440 in the defensive list | def 440, hit 8, exp 6.5 / 14 |
+| Assassination | Hit to 8 > Exp to 6.5 > Skill to 308 > Hit to 17 (poisons) > Agi > Crit > Haste > Str > AP > Sta | hit 8 then 17, exp 6.5, skill 308 |
+| Combat | as Assassination | hit 8 then 17, exp 6.5, skill 308 |
+| Subtlety | Hit to 8 > Exp to 6.5 > Hit to 17, then to 27 (DW) | hit 8 / 17 / 27, exp 6.5 |
+| Beast Mastery | Hit to 8 > Crit > Haste > Agi > Int > RAP > Spi > Sta | ranged hit 8 |
+| Marksmanship | as Beast Mastery | ranged hit 8 |
+| Survival | Hit > Crit > Haste > Agi > Str > AP > Int > Spi > Sta | ranged hit 8 |
+| Arcane | Hit to 17 > Spell damage > Crit > Pen > Haste > Int > Spi > Sta | spell hit 17 |
+| Fire | as Arcane (fire damage) | spell hit 17 |
+| Frost | Hit to 11-12 from gear (+ talents = 17) > Crit > Spell damage > Int > Spi > Sta | spell hit 17 |
+| Affliction | Spell damage (shadow) > Crit > Hit > Haste > Pen > Int > Spi | spell hit 17 |
+| Demonology | Spell damage > Hit > Crit > Haste > Pen > Int > Spi | spell hit 17 |
+| Destruction | Spell damage (fire) > Crit > Hit > Haste > Pen > Int > Spi | spell hit 17 |
+| Discipline | Healing > Int > Spi > Crit > Spell damage > Sta | none |
+| Holy (priest) | Healing > Int > MP5 > Spi > Crit > Sta | none |
+| Shadow | Hit to 17 > Crit > Shadow damage > Int > Spi > Sta | spell hit 17 |
+| Balance | Hit to 17 > Spell damage > Pen > Crit > Haste > Int > Spi > Sta | spell hit 17 |
+| Feral (cat) | Crit > Hit to 8 > Exp to 6.5 > Haste > Weapon DPS > Agi/Str > AP > Int > Spi > Sta | hit 8, exp 6.5 |
+| Feral (bear), 1.60.1 | defensive: Sta > Defense to 440 > Armor > Agi > avoidance; offensive: Exp > Hit 8 > Crit > Haste > Feral skill > ... | def 440, hit 8, exp 6.5 |
+| Restoration (druid) | Healing > Crit > Haste > Spi > Int > MP5 > Sta | none |
+| Elemental | Haste > Hit to 17 > Crit > Pen > Spell damage > Int > Spi > Sta | spell hit 17 |
+| Enhancement | Hit to 8 (more helps) > Exp to 6.5 > Crit > Str > Int > Pen > Haste > Agi > Spell damage > AP > Spi > Sta | hit 8, exp 6.5 |
+| Restoration (shaman) | Healing > Crit > Haste > Int > Spi > MP5 > Sta | none |
+| Holy (paladin) | Healing > Int > Crit > Spi | none |
+| Protection (paladin) | Sta > Defense to 440 > Armor > Agi; Exp soft 6.5 / hard 14 | def 440, exp 6.5 / 14 |
+| Retribution | Hit to 8 > Exp to 6.5 (14 hard) > Crit > Haste | hit 8, exp 6.5 |
+| Shaman tank | no stat guide (Q3) | |
+
 ## Done
 
 - Standard docs (2026-11-29).
+- The plan above, drafted from the owner's proposal and additions (2026-11-29).
 
 ## Next
 
-TODO: the planned work, most important first. Nothing is planned in the repo yet.
+Once the owner agrees the plan, in commit-sized steps:
+
+1. **Skeleton:** `leStats/` with the `.toc`, `Build.lua`, `Core.lua` (defaults, print, events
+   coalesced, slash commands), `tests/` (lupa runner, fake client, smoke test),
+   `tools/install_forever.cmd`, `.gitattributes`, `.gitignore`.
+2. **Melee maths and WeakAura parity:** the attack-table module with tests against the WoWSims
+   numbers, and the five WeakAura lines for Warrior and Rogue.
+3. **The readout:** layout, colours, header, fade, lock and drag, compact, test mode, secret-value
+   handling.
+4. **Profiles:** spec detection, `tools/guides.json` + `gen_data.py` + `Data/Guides.lua` for all
+   profiles.
+5. **The other families:** ranged, spell, healing, tank lines; the in-game check of spell hit
+   talents.
+6. **Settings:** the window (or panel, per question 1), Options → AddOns entry, minimap and
+   compartment.
+7. **Advanced mode:** the profile editor, resets, the `*` marker.
+8. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
+   `TESTING.md`; first release 0.9.0-alpha.
 
 ## Ideas
 
-TODO: things that might be worth doing later.
+- Stat weights computed from the WoWSims Forever engine for the player's gear, instead of only
+  the guide's order.
+- A "what to fix next" hint: the highest-priority stat still short of its target.
