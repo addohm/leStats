@@ -1,6 +1,8 @@
 # Deploying leStats
 
-TODO: where it runs (host, service, URL).
+Not deployed: there is nothing to ship yet.
+
+TODO: where will it run or be published (host, service, URL, or addon sites)?
 
 ## First-time setup
 

@@ -9,7 +9,7 @@ change.
 
 ## Next
 
-TODO: the planned work, most important first.
+TODO: the planned work, most important first. Nothing is planned in the repo yet.
 
 ## Ideas
 

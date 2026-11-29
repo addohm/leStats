@@ -4,11 +4,19 @@ Orientation for Claude working on leStats. Read this first.
 
 ## What this is
 
-TODO: what the project does, its main parts, and how they fit together.
+Nothing is built yet: the repo (GitHub `addohm/leStats`) holds only the
+standard docs. There is no code, config or plan in it so far.
+
+TODO: what is leStats? The name follows the le-prefixed WoW Forever addons
+(leBoof, leProfit, leRep...): is it one of those, and what should it track?
 
 ## Layout
 
-TODO: the important folders and files, one line each.
+- `README.md`, `CHANGELOG.md`, `DEPLOY.md`, `SECURITY.md`, `ROADMAP.md`: the
+  standard docs
+- `CLAUDE.md`: this file
+
+Add the code folders here as they appear.
 
 ## Workflow
 
@@ -22,11 +30,12 @@ TODO: the important folders and files, one line each.
    - SECURITY.md: when secrets, access or permissions change
    - ROADMAP.md: when something on it is done, or new plans are made
    - this file: when the layout, workflow or conventions change
-4. Run the checks (TODO: the lint and test commands), then commit.
+4. Run the checks, then commit. There are none yet (no code); add the lint
+   and test commands here once they exist.
 
 ## Conventions
 
-TODO: coding style, naming, anything a newcomer would get wrong.
+TODO: none set yet; fill in with the first code (language, style, naming).
 
 ## Don't
 

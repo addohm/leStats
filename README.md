@@ -1,14 +1,18 @@
 # leStats
 
+Early days: nothing is built yet, only the project docs.
+
 TODO: one or two sentences on what this is and who it's for.
 
 ## Getting started
 
-TODO: what you need installed, and how to set it up and run it locally.
+Clone `addohm/leStats` from GitHub. There is nothing to install or run yet.
+
+TODO: setup steps once there is code.
 
 ## Usage
 
-TODO: how to use it.
+TODO: how to use it, once it exists.
 
 ## Docs
 
