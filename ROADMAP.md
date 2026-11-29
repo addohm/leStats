@@ -22,6 +22,8 @@ Decided by the owner, 2026-11-29:
 - Advanced mode tunes **targets and lines**: each stat's target, which lines show, and their
   order.
 - Tuning is saved **per character**.
+- No Shaman tank profile: it's a meme spec, not viable at endgame. A Shaman who tanks uses
+  Enhancement and can turn the tank lines on in advanced mode.
 - Name: leStats (repo `addohm/leStats`); folder, `.toc`, title, SavedVariables and frames all
   use it; the slash command is `/lestats`.
 
@@ -52,8 +54,8 @@ line. Target defense is target level × 5; no target or an unreadable level coun
 - A profile is one spec's list of **lines**, each with: shown or not, its place in the list,
   and (for capped stats) a **target** and how it's judged (*reach it*, or *don't go over it*).
   Every profile also records the guide it came from (URL, the date it was read, the patch).
-- 28 profiles: 3 per class, plus Feral split into cat and bear. Shaman tanking has no Wowhead
-  Forever stat guide (open question 3).
+- 28 profiles: 3 per class, plus Feral split into cat and bear. No Shaman tank profile (the
+  owner's call, 2026-11-29).
 - **Which profile:** the talent tree with the most points spent, read the way Blizzard's Forever
   talent frame does it (`C_ClassTalents.GetActiveConfigID()`, `C_Traits.GetConfigInfo().treeIDs`,
   `C_Traits.GetGroupDisplayInfoByTreeID`, `C_Traits.GetGroupCurrencyInfo(...).spent`). Forever
@@ -291,10 +293,7 @@ Damage                   100%
    number as written, with the maths' number in the line's tooltip and listed in `guides.json`
    as a known difference, and stats a guide leaves out shown with the WoWSims cap and marked
    "not in the guide".
-3. **Shaman tank:** there's a Shaman tank dungeon guide on Wowhead but no stat-priority guide.
-   My pick: a Shaman tank profile with the tank lines and Prot Warrior's targets (Defense 440,
-   hit 8, expertise 6.5/14), marked "no guide yet". Or leave it out until there's a guide.
-4. **The proposal's "tank" option** (expertise to 14% automatically in Defensive Stance with a
+3. **The proposal's "tank" option** (expertise to 14% automatically in Defensive Stance with a
    shield). With per-spec profiles the Protection profile already attacks from the front. My
    pick: a per-profile "attacking from the front" setting, on for tank profiles, and no stance
    detection.
@@ -336,7 +335,6 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 | Holy (paladin) | Healing > Int > Crit > Spi | none |
 | Protection (paladin) | Sta > Defense to 440 > Armor > Agi; Exp soft 6.5 / hard 14 | def 440, exp 6.5 / 14 |
 | Retribution | Hit to 8 > Exp to 6.5 (14 hard) > Crit > Haste | hit 8, exp 6.5 |
-| Shaman tank | no stat guide (Q3) | |
 
 ## Done
 
