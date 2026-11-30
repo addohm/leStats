@@ -15,7 +15,8 @@ and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
-steps under *Next*. Step 1, the skeleton, is done; no readout yet. Discuss any
+steps under *Next*. Steps 1 (skeleton) and 2 (melee maths) are done; the lines
+show in `/lestats status`, there's no readout on screen yet. Discuss any
 change to the plan with the owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -37,6 +38,13 @@ pages, so cross-check every number with the WoWSims maths.
     update on the next frame (`ns.OnUpdate`, `ns.Soon`), slash commands.
   - `Util.lua`: `ns.Try`, secret values (`ns.IsSecret`, `ns.Num`), timing for
     `/lestats perf` (`ns.Timed`).
+  - `Combat.lua`: the attack-table maths, pure functions (no game calls), the
+    WoWSims Forever formulas: `Combat.Hand`, `Combat.Melee` (caps, what's left,
+    the crit cap). Tested against WoWSims' own expected values.
+  - `Melee.lua`: reads the melee stats as Forever's character sheet does, keeps
+    the last readable value of each while the game hides them (`stale`), and
+    makes the lines (`key`, `label`, `text`, `status`, `detail`, `optional`).
+    Warrior and Rogue only until the profiles (step 4).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).

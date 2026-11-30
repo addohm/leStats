@@ -131,6 +131,9 @@ local function Status()
 	ns.Print(ns.Version(true))
 	local _, class = UnitClass("player")
 	ns.Print("Class: " .. tostring(class) .. ", level " .. tostring(ns.Num(UnitLevel("player")) or "?"))
+	for i, line in ipairs(ns.Melee.Report()) do
+		if i == 1 then ns.Print(line) else print(line) end
+	end
 	if #ns.missingEvents > 0 then
 		ns.Print("Events the client refused: " .. table.concat(ns.missingEvents, ", "))
 	end

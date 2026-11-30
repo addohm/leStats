@@ -106,7 +106,50 @@ function debugprofilestop() return os.clock() * 1000 end
 function InCombatLockdown() return false end
 function UnitAffectingCombat() return false end
 function UnitClass(unit) if unit == "player" then return M.class:sub(1, 1) .. M.class:sub(2):lower(), M.class end end
-function UnitLevel(unit) if unit == "player" then return M.level end return M.targetLevel or 0 end
+
+-- The target: nil for none, else { level, hostile }.
+M.target = nil
+function UnitExists(unit) return unit == "player" or (unit == "target" and M.target ~= nil) end
+function UnitCanAttack(_, unit) return unit == "target" and M.target ~= nil and M.target.hostile == true end
+function UnitLevel(unit)
+	if unit == "player" then return M.level end
+	if unit == "target" and M.target then return M.target.level end
+	return 0
+end
+
+-- The player's melee stats, as the character sheet reads them. Tests change WM.stats; any value
+-- may be WM.SECRET.
+M.stats = { hitRating = 0, hitMod = 0, crit = 5, expertise = 0, ap = { 1000, 0, 0 }, damage = 1, dualWield = false }
+M.slots = {}      -- inventory slot -> itemID
+M.items = {}      -- itemID -> { classID, subclassID }
+M.skillLines = {} -- skill line ID -> { name, rank, modifier, maxRank }
+M.form = 0        -- GetShapeshiftForm
+M.glance = nil    -- what GetGlancingBlowChance returns (a fraction); nil: the game gave nothing
+CR_HIT_MELEE, CR_HIT_RANGED, CR_HIT_SPELL = 6, 7, 8
+INVSLOT_MAINHAND, INVSLOT_OFFHAND, INVSLOT_RANGED = 16, 17, 18
+Enum = {
+	ItemClass = { Weapon = 2, Armor = 4 },
+	ItemWeaponSubclass = { Axe1H = 0, Axe2H = 1, Bows = 2, Guns = 3, Mace1H = 4, Mace2H = 5, Polearm = 6,
+		Sword1H = 7, Sword2H = 8, Warglaive = 9, Staff = 10, Unarmed = 13, Generic = 14, Dagger = 15,
+		Thrown = 16, Crossbow = 18, Wand = 19, Fishingpole = 20 },
+}
+function GetCombatRatingBonus(cr) if cr == CR_HIT_MELEE then return M.stats.hitRating end return 0 end
+function GetHitModifier() return M.stats.hitMod end
+function GetCritChance() return M.stats.crit end
+function GetExpertise() return M.stats.expertise, M.stats.expertise, 0 end
+function UnitAttackPower() return M.stats.ap[1], M.stats.ap[2], M.stats.ap[3] end
+function UnitDamage() return 100, 150, 0, 0, 0, 0, M.stats.damage end
+function IsDualWielding() return M.stats.dualWield end
+function GetInventoryItemID(_, slot) return M.slots[slot] end
+function GetShapeshiftForm() return M.form end
+function GetGlancingBlowChance() return M.glance end
+C_Item = {
+	GetItemInfoInstant = function(id)
+		local it = M.items[id]
+		if it then return id, "Weapon", "", "INVTYPE_WEAPON", 0, it[1], it[2] end
+	end,
+}
+C_SkillInfo = { GetSkillLineInfoByID = function(id) return M.skillLines[id] end }
 function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(_, key) return key == "Version" and M.version or nil end }
 

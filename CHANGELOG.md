@@ -8,6 +8,7 @@ All notable changes to leStats. The format follows
 
 ### Added
 
+- The melee maths (0.2.0-dev): the WoWSims Forever attack table vs a level 63 boss or the hostile target (miss, dual-wield, dodge, parry, block, glancing, crit suppression, the crit cap), and the melee lines for Warriors and Rogues (hit, expertise, crit vs its cap, weapon skill, attack power, damage, the attack table), in `/lestats status`. Secret stats keep their last readable value (2026-11-30).
 - The skeleton (0.1.0-dev): leStats loads, says its version and build at login, gathers stat events into one update per frame, and has `/lestats help`, `status` and `perf`. Tests run against a fake client; `tools/install_forever.cmd` installs it; TESTING.md lists what to check in game (2026-11-30).
 - Standard docs: README, CLAUDE, CHANGELOG, DEPLOY, SECURITY and ROADMAP (2026-11-29).
 - Filled in the docs with what's known so far (no code yet) and open questions (2026-11-29).

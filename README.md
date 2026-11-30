@@ -9,7 +9,8 @@ boss or your target, and coloured so you can see at a glance what's capped and
 what isn't. The targets come from each spec's Wowhead Forever guide; advanced
 mode lets you tune them and reset them.
 
-**Early days:** the skeleton loads, but there's no readout yet. The design is in
+**Early days:** the melee numbers for Warriors and Rogues are worked out (see
+`/lestats status`), but there's no readout on screen yet. The design is in
 [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
@@ -25,7 +26,9 @@ Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
 ## Usage
 
 - `/lestats help`: the version, build and commands
-- `/lestats status`: what leStats sees (class, level, any events the client refused)
+- `/lestats status`: what leStats sees: class and level, and for Warriors and Rogues the melee
+  lines vs a level 63 boss or your hostile target (hit, expertise, crit and its cap, weapon
+  skill, attack power, damage, what's left of the boss's attack table)
 - `/lestats perf`: what its work has cost since login; `/lestats perf reset` clears it
 
 Planned: `/lestats` opens the settings; `lock`, `unlock`, `reset`, `compact` and

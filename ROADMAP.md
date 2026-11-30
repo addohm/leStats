@@ -340,13 +340,15 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   `Util.lua`), the tests (lupa runner, fake client with Forever's events and secret values,
   smoke scenarios), `tools/install_forever.cmd`, TESTING.md. It loads, prints its version and
   build, gathers events into one update per frame, and has `help`, `status` and `perf`.
+- Step 2, the melee maths (2026-11-30, 0.2.0-dev): `Combat.lua` (the WoWSims Forever attack
+  table, tested against WoWSims' own per-level values) and `Melee.lua` (the sheet's melee stats,
+  secret-safe, and the WeakAura's lines plus expertise and the attack table), shown in
+  `/lestats status` for Warriors and Rogues.
 
 ## Next
 
-In commit-sized steps (step 1 is done):
+In commit-sized steps (steps 1 and 2 are done):
 
-2. **Melee maths and WeakAura parity:** the attack-table module with tests against the WoWSims
-   numbers, and the five WeakAura lines for Warrior and Rogue.
 3. **The readout:** layout, colours, header, fade, lock and drag, compact, test mode, secret-value
    handling.
 4. **Profiles:** spec detection, `tools/guides.json` + `gen_data.py` + `Data/Guides.lua` for all

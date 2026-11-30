@@ -66,7 +66,10 @@ check(WM.Printed("level %?"), "a secret level shows as ?")
 WM.level = 60
 WM.ClearPrinted()
 SlashCmdList.LESTATS("perf")
-check(WM.Printed("UNIT_STATS") and WM.Printed("count"), "perf lists the events and the update")
+check(WM.Printed("the slowest") and WM.Printed("worst .* ms, %d+ times"), "perf lists the slowest work")
+local timed = {}
+for _, t in ipairs(ns.Timings()) do timed[t.name] = t.n end
+check(timed.UNIT_STATS and timed.count and timed["melee lines"], "events and each update are timed")
 SlashCmdList.LESTATS("perf reset")
 WM.ClearPrinted()
 SlashCmdList.LESTATS("perf")
@@ -74,5 +77,176 @@ check(WM.Printed("nothing timed yet"), "perf reset clears the timings")
 WM.ClearPrinted()
 SlashCmdList.LESTATS("Bogus")
 check(WM.Printed("unknown command 'bogus'"), "an unknown command says so")
+
+-- The combat maths -----------------------------------------------------------------------------
+
+local function near(a, b) return math.abs(a - b) < 1e-9 end
+
+-- Against each target level, at 300 skill: WoWSims Forever's own expected values
+-- (sim/core/attack_table_test.go, TestPlayerAttackTableAgainstEachTargetLevel), in percent.
+-- level, miss, dodge, parry, block, glance, glance min, glance max, crit suppression (skill part)
+for _, w in ipairs({
+	{ 55, 2.5, 2.5, 2.5, 2.5, 0, 0.91, 0.99, -1.0 },
+	{ 56, 3.0, 3.0, 3.0, 3.0, 0, 0.91, 0.99, -0.8 },
+	{ 57, 3.5, 3.5, 3.5, 3.5, 0, 0.91, 0.99, -0.6 },
+	{ 58, 4.0, 4.0, 4.0, 4.0, 0, 0.91, 0.99, -0.4 },
+	{ 59, 4.5, 4.5, 4.5, 4.5, 0, 0.91, 0.99, -0.2 },
+	{ 60, 5.0, 5.0, 5.0, 5.0, 10, 0.91, 0.99, 0 },
+	{ 61, 5.5, 5.5, 5.5, 5.0, 20, 0.91, 0.99, 1.0 },
+	{ 62, 6.0, 6.0, 6.0, 5.0, 30, 0.80, 0.90, 2.0 },
+	{ 63, 8.0, 6.5, 14.0, 5.0, 40, 0.55, 0.75, 3.0 },
+	{ 64, 8.0, 6.5, 14.0, 5.0, 40, 0.55, 0.75, 3.0 },
+}) do
+	local level = ns.Combat.TargetLevel(60, w[1])
+	local h = ns.Combat.Hand(60, level, 300)
+	local got = { h.miss, h.dodge, h.parry, h.block, h.glance, h.glanceMin, h.glanceMax, h.suppression }
+	for i, name in ipairs({ "miss", "dodge", "parry", "block", "glance", "glance min", "glance max", "suppression" }) do
+		check(near(got[i], w[i + 1]), ("vs level %d: %s %s, WoWSims says %s"):format(w[1], name, got[i], w[i + 1]))
+	end
+	local aura = ns.Combat.AuraSuppression(60, level)
+	check(near(aura, w[1] >= 63 and 1.8 or 0), ("vs level %d: aura suppression %s"):format(w[1], aura))
+end
+
+-- Weapon skill vs a level 63 boss: miss drops (8, 7.2, 6, 5.7, 5); parry, glance chance and crit
+-- suppression don't move above 300; the glancing penalty shrinks.
+for _, w in ipairs({ { 300, 8.0, 0.65 }, { 304, 7.2, 0.81 }, { 305, 6.0, 0.85 }, { 308, 5.7, 0.95 }, { 315, 5.0, 0.95 } }) do
+	local h = ns.Combat.Hand(60, 63, w[1])
+	check(near(h.miss, w[2]), ("%d skill: miss %s, want %s"):format(w[1], h.miss, w[2]))
+	check(near(h.parry, 14) and near(h.glance, 40) and near(h.suppression, 3), w[1] .. " skill: parry, glance, suppression stay")
+	check(math.abs((h.glanceMin + h.glanceMax) / 2 - w[3]) < 1e-9, ("%d skill: glancing hits do %s"):format(w[1], (h.glanceMin + h.glanceMax) / 2))
+end
+check(near(ns.Combat.Hand(60, 63, 295).miss, 9.0), "skill under the maximum raises miss")
+
+-- The crit cap, worked by hand: 100 - glance - miss left - dodge left (- parry - block from the
+-- front) + suppression.
+local function cap(o)
+	o.playerLevel, o.targetLevel, o.skill = 60, o.targetLevel or 63, o.skill or 300
+	return ns.Combat.Melee(o).critCap
+end
+check(near(cap({}), 100 - 40 - 8 - 6.5 + 4.8), "crit cap, one weapon, no hit: 50.3")
+check(near(cap({ dualWield = true }), 100 - 40 - 27 - 6.5 + 4.8), "crit cap dual-wielding: 31.3")
+check(near(cap({ front = true }), 100 - 40 - 8 - 6.5 - 14 - 5 + 4.8), "crit cap from the front: 31.3")
+check(near(cap({ hit = 8, expertise = 6.5 }), 100 - 40 + 4.8), "capped hit and expertise: 64.8")
+check(near(cap({ hit = 9, dualWield = true }), 100 - 40 - 18 - 6.5 + 4.8), "dual-wield white misses left: 18")
+check(near(cap({ targetLevel = 60 }), 100 - 10 - 5 - 5), "vs level 60: no suppression, 80")
+check(near(cap({ glance = 35 }), 100 - 35 - 8 - 6.5 + 4.8), "the game's glancing chance wins over the formula")
+local m = ns.Combat.Melee({ playerLevel = 60, targetLevel = 63, skill = 300, hit = 12, expertise = 20, crit = 60 })
+check(m.missLeft == 0 and m.dodgeLeft == 0 and near(m.critHeadroom, 64.8 - 60), "nothing goes below 0; headroom = cap - crit")
+check(ns.Combat.TargetLevel(60, -1) == 63 and ns.Combat.TargetLevel(60, 70) == 63 and ns.Combat.TargetLevel(60, nil) == 63,
+	"skulls, high levels and no level count as a level 63 boss")
+
+-- The melee lines ----------------------------------------------------------------------------------
+
+local function lines()
+	ns.Melee.Update()
+	local by = {}
+	for _, l in ipairs(ns.Melee.lines or {}) do by[l.key] = l end
+	return by, ns.Melee.snapshot
+end
+
+-- A warrior with a two-handed sword at 300 skill, 6.3% hit, 3.1% expertise, 24.7% crit, no target.
+WM.class, WM.level = "WARRIOR", 60
+WM.slots[16] = 1001
+WM.items[1001] = { 2, Enum.ItemWeaponSubclass.Sword2H }
+WM.skillLines[55] = { name = "Two-Handed Swords", rank = 300, modifier = 0, maxRank = 300 }
+WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = { 1000, 300, -48 }, damage = 1, dualWield = false }
+local l, s = lines()
+check(ns.Melee.Header(s) == "vs Boss (63)", "no target: vs Boss (63), not " .. ns.Melee.Header(s))
+check(l.hit.text == "6.3%  -1.7" and l.hit.status == "bad", "hit short of 8: " .. l.hit.text .. " " .. l.hit.status)
+check(l.expertise.text == "3.1 / 6.5" and l.expertise.status == "bad", "expertise: " .. l.expertise.text)
+-- 100 - 40 - (8 - 6.3) - (6.5 - 3.1) + 4.8 = 59.7
+check(l.crit.text == "24.7% / cap 59.7" and l.crit.status == "good", "crit under the cap: " .. l.crit.text)
+check(l.skill.text == "300 / 300" and l.skill.status == "good", "weapon skill: " .. l.skill.text)
+check(l.ap.text == "1252" and l.ap.status == "none", "attack power is base + buffs + debuffs: " .. l.ap.text)
+check(l.damage.text == "100%" and l.damage.status == "none", "damage at 100% is neutral")
+check(l.table.optional and l.table.text == "Miss 1.7  Dodge 3.4  Glance 40", "the attack table line: " .. l.table.text)
+check(not s.stale, "nothing secret, nothing stale")
+
+-- Closer: within 1% is amber; at the cap green.
+WM.stats.hitMod = 4.5
+l = lines()
+check(l.hit.status == "near" and l.hit.text == "7.5%  -0.5", "hit within 1%: " .. l.hit.text .. " " .. l.hit.status)
+WM.stats.hitMod = 5.0
+l = lines()
+check(l.hit.status == "good" and l.hit.text == "8.0%", "hit at the cap: " .. l.hit.text)
+
+-- Too much crit is red; damage above 100% green, below red.
+WM.stats.crit = 70
+WM.stats.damage = 1.05
+l = lines()
+check(l.crit.status == "bad" and l.crit.detail:find("wasted"), "crit over the cap is wasted")
+check(l.damage.text == "105%" and l.damage.status == "good", "damage above 100% is green")
+WM.stats.damage = 0.9
+l = lines()
+check(l.damage.status == "bad", "damage below 100% is red")
+WM.stats.crit, WM.stats.damage = 24.7, 1
+
+-- Weapon skill above the maximum shows the modifier and lowers the hit cap.
+WM.skillLines[55].modifier = 5
+l = lines()
+check(l.skill.text == "300 (+5) / 300", "skill with a modifier: " .. l.skill.text)
+check(l.hit.status == "good" and l.hit.detail == "cap 6.0%", "305 skill: the hit cap is 6%: " .. l.hit.detail)
+WM.skillLines[55].modifier = 0
+
+-- Targets: a hostile level 61, a skull, a friendly one.
+WM.target = { level = 61, hostile = true }
+l, s = lines()
+check(ns.Melee.Header(s) == "vs 61" and l.hit.detail == "cap 5.5%", "a level 61 target: " .. ns.Melee.Header(s) .. ", " .. l.hit.detail)
+WM.target = { level = -1, hostile = true }
+l, s = lines()
+check(ns.Melee.Header(s) == "vs Boss (63)", "a skull is a boss")
+WM.target = { level = 61, hostile = false }
+l, s = lines()
+check(ns.Melee.Header(s) == "vs Boss (63)", "a friendly target doesn't count")
+WM.target = { level = WM.SECRET, hostile = true }
+l, s = lines()
+check(ns.Melee.Header(s) == "vs Boss (63)", "a secret target level counts as a boss")
+WM.target = nil
+
+-- Secret stats: the last readable value stays, marked stale; no error.
+WM.stats.crit = WM.SECRET
+WM.stats.hitMod = WM.SECRET
+l, s = lines()
+check(s.stale and l.crit.text:find("^24.7%%") and l.hit.text == "8.0%", "secret stats keep their last values")
+local report = table.concat(ns.Melee.Report(), "\n")
+check(report:find("hiding stats"), "status says the game is hiding stats")
+WM.stats.crit, WM.stats.hitMod = 24.7, 5.0
+l, s = lines()
+check(not s.stale, "readable again: not stale")
+
+-- A rogue with two daggers: the white-swing cap shows; skill from the dagger line.
+WM.class = "ROGUE"
+WM.items[1002] = { 2, Enum.ItemWeaponSubclass.Dagger }
+WM.slots[16] = 1002
+WM.skillLines[173] = { name = "Daggers", rank = 300, modifier = 0, maxRank = 300 }
+WM.stats.dualWield = true
+l = lines()
+check(l.hit.detail == "cap 8.0%, white swings 27.0%", "dual-wield: " .. l.hit.detail)
+check(l.skill.text == "300 / 300", "the dagger's skill line")
+WM.stats.dualWield = false
+
+-- Skill lines: empty hands are unarmed, a druid form is Feral Combat, a shield has none.
+WM.slots[16] = nil
+check(ns.Melee.SkillLine(16) == 162, "an empty main hand is unarmed")
+WM.items[1003] = { Enum.ItemClass.Armor, 6 }
+WM.slots[17] = 1003
+check(ns.Melee.SkillLine(17) == nil, "a shield has no weapon skill")
+WM.class, WM.form = "DRUID", 1
+check(ns.Melee.SkillLine(16) == 3014, "a druid in a form uses Feral Combat")
+WM.form = 0
+
+-- Classes without the melee lines yet.
+WM.class = "MAGE"
+ns.Melee.Update()
+check(ns.Melee.lines == nil, "no melee lines for a mage yet")
+check(ns.Melee.Report()[1]:find("Warrior and Rogue for now"), "status says which classes have lines")
+
+-- /lestats status shows the lines.
+WM.class = "WARRIOR"
+WM.slots[16] = 1001
+WM.ClearPrinted()
+SlashCmdList.LESTATS("status")
+check(WM.Printed("vs Boss %(63%)") and WM.Printed("Hit: 8.0%% %[ok%]") and WM.Printed("Crit: 24.7%% / cap"),
+	"status prints the melee lines")
 
 WM.done = true
