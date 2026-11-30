@@ -3,6 +3,14 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.3.1-dev, 2026-11-30: compact by default)
+
+1. After installing (and `/reload`): the readout is one line, e.g. `Hit 3.2  Exp 0.0  Crit 10.4
+   Skill 294  AP 647  Dmg 99%`, each part coloured; crit shows no cap. Settings saved by 0.3.0
+   switch to compact once.
+2. `/lestats compact`: the block, with `vs Boss (63)` on top and Crit as `10.4%` (no cap);
+   again: back to one line.
+
 ## To check (0.3.0-dev, 2026-11-30: the readout)
 
 On a Warrior or a Rogue. (Other classes see nothing yet, apart from `/lestats test`.)
@@ -58,7 +66,7 @@ This build only proves leStats installs and loads cleanly.
 1. On the Windows PC, `tools\install_forever.cmd` installs it into
    `_forever_\Interface\AddOns\leStats` and says the build; fully restart the game.
 2. leStats is in the AddOns list at the character screen, with no "out of date" mark.
-3. At login, one chat line: `leStats: v0.3.0-dev build <commit> loaded. /lestats help lists the
+3. At login, one chat line: `leStats: v0.3.1-dev build <commit> loaded. /lestats help lists the
    commands.` No Lua errors.
 4. `/lestats help` lists help, status and perf, with the build.
 5. `/lestats status` shows the class and level, and no "Events the client refused" line (if

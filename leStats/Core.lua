@@ -5,7 +5,7 @@ local ADDON, ns = ...
 
 -- The saved settings' layout. Bump it when a later version moves or renames a setting, and carry
 -- the old one over in Migrate.
-local SCHEMA = 1
+local SCHEMA = 2
 
 local DEFAULTS = {
 	version = SCHEMA,
@@ -18,10 +18,11 @@ local DEFAULTS = {
 	outline = true,      -- a thin outline on the text; false: a shadow
 	background = true,   -- a subtle dark panel behind it
 	dots = false,        -- a small status dot before each value instead of coloured values
-	compact = false,     -- one line instead of a block
+	compact = true,      -- one line; false: the block
 	fadeAlpha = 0.4,     -- its opacity out of combat with no hostile target
 	fadeHide = false,    -- hide it then instead
-	show = { table = false }, -- optional lines the player turned on (the attack table)
+	show = { table = false, critCap = false }, -- optional parts the player turned on: the attack table
+	                                           -- line, the crit cap beside crit
 }
 ns.DEFAULTS = DEFAULTS
 
@@ -40,9 +41,14 @@ ns.CopyDefaults = CopyDefaults
 -- Settings saved by an older version: move them to where this one keeps them.
 local function Migrate(db)
 	if type(db.version) ~= "number" then db.version = 0 end
-	-- Nothing has moved yet. Each change goes here as: if db.version < N then ... end
+	-- Each change goes here as: if db.version < N then ... end
+	if db.version < 2 then
+		-- 0.3.1: compact became the default (the block was before).
+		db.compact = true
+	end
 	db.version = SCHEMA
 end
+ns.Migrate = Migrate
 
 -- Combat ------------------------------------------------------------------------------------------
 
@@ -171,7 +177,7 @@ local function Help()
 	ns.Print(ns.Version(true))
 	ns.Print("/lestats help - this list")
 	ns.Print("/lestats unlock - drag the readout where you want it; /lestats lock when done")
-	ns.Print("/lestats compact - one line instead of a block (again: back to the block)")
+	ns.Print("/lestats compact - switch between one line and the full block")
 	ns.Print("/lestats test - sample values on the readout, to place and judge it (again: off)")
 	ns.Print("/lestats reset - put the readout back in its place, and choose whether to reset the settings")
 	ns.Print("/lestats status - what leStats sees")

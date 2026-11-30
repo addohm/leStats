@@ -177,11 +177,14 @@ function Melee.Lines(s)
 	end
 
 	-- Crit against the cap: over it is wasted.
+	-- The cap itself shows only when the player turns it on; the colour says it either way.
 	if s.crit then
-		Add("crit", "Crit", ("%s / cap %.1f"):format(Pct(s.crit), c.critCap),
+		local showCap = ns.db and ns.db.show and ns.db.show.critCap
+		Add("crit", "Crit", showCap and ("%s / cap %.1f"):format(Pct(s.crit), c.critCap) or Pct(s.crit),
 			s.crit <= c.critCap + EPSILON and "good" or "bad",
 			c.critHeadroom >= 0 and ("%.1f below the cap"):format(c.critHeadroom)
-				or ("%.1f over the cap: wasted"):format(-c.critHeadroom), nil, ("%.1f/%.1f"):format(s.crit, c.critCap))
+				or ("%.1f over the cap: wasted"):format(-c.critHeadroom), nil,
+			showCap and ("%.1f/%.1f"):format(s.crit, c.critCap) or ("%.1f"):format(s.crit))
 	else
 		Add("crit", "Crit")
 	end

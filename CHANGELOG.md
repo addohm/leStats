@@ -6,6 +6,10 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The readout is one compact line by default (the block is the option), and crit shows without its cap unless that's turned on; settings saved by 0.3.0 switch to compact once (2026-11-30).
+
 ### Fixed
 
 - With no hostile target the readout measures against a level 63 raid boss at any level; it said `vs Boss (62)` on a level 59 character (2026-11-30).

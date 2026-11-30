@@ -29,7 +29,7 @@ Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
 - `/lestats help`: the version, build and commands
 - `/lestats unlock`: drag the readout where you want it; `/lestats lock` when done
   (locked, clicks go through it)
-- `/lestats compact`: one line instead of the block (again: back to the block)
+- `/lestats compact`: switch between one line (the default) and the full block
 - `/lestats test`: sample values on the readout, to place and judge it
 - `/lestats reset`: the readout back in its place, then a question whether to reset
   every setting

@@ -93,7 +93,8 @@ Grouped by family. A profile uses lines from any family (Enhancement uses melee 
   (`IsDualWielding()`).
 - **Expertise:** `GetExpertise()` (main hand %), progress to the dodge soft cap and, in profiles
   that attack from the front (tanks), to the parry hard cap.
-- **Crit:** `GetCritChance()` against the crit cap, e.g. `24.7% / cap 45.5`; shows the headroom.
+- **Crit:** `GetCritChance()` against the crit cap, e.g. `24.7%`, red over the cap (wasted crit). The
+  cap itself (`24.7% / cap 45.5`) is hidden by default (the owner, 2026-11-30); an option shows it.
 - **Weapon skill:** `rank (+modifier) / maxRank` from `C_SkillInfo.GetSkillLineInfoByID`, the
   skill line picked like Blizzard's sheet (`PaperDollFrame_GetEquippedWeaponSkillID`): weapon
   subclass → line (1H sword 43, 1H axe 44, bow 45, gun 46, 1H mace 54, 2H sword 55, staff 136,
@@ -210,7 +211,7 @@ Defense       432 (+12) / 440
 Avoidance        71.2 / 102.4
 Hit                8.0%     ✓
 Expertise         3.1 / 6.5
-Crit        24.7% / cap 45.5
+Crit                    24.7%
 Attack power             1252
 Damage                   100%
 ```
@@ -225,12 +226,13 @@ Damage                   100%
   a smooth 0.2 s fade.
 - Click-through when locked; unlock to drag (a soft blue wash and a tooltip while unlocked);
   scale 0.6-1.6; snapped to whole pixels.
-- **Compact** option: one line, e.g. `Hit 8.0 ✓  Exp 3.1  Crit 24.7/45.5  AP 1252`.
+- **Compact**, the default (the owner, 2026-11-30): one line, e.g. `Hit 8.0  Exp 3.1  Crit 24.7  AP 1252`,
+  each part coloured. The block above is the option.
 - Version alone in the UI; the build only in chat (login line, `/lestats help`).
 
 ### Settings and commands
 
-- Options: look (background, font size, outline, dot or text colour, amber band, scale, compact,
+- Options: look (background, font size, outline, dot or text colour, amber band, scale, compact or block, the crit cap,
   fade alpha or hide, lock), behaviour (on/off for this character, profile override), per-line
   show boxes, and the Advanced switch, all in leStats' own window. Options → AddOns has a small
   entry (icon, name and version, an Enable box, an "Open leStats" button) that opens it.

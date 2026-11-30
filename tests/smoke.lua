@@ -6,6 +6,11 @@ local function check(cond, msg) if not cond then error(msg, 2) end end
 check(ns.db == leStatsCharDB, "ns.db is leStatsCharDB")
 check(ns.db.loginMessage == true, "the login line is on by default")
 check(ns.db.version == ns.DEFAULTS.version, "the settings carry the layout version")
+check(ns.db.compact == true and ns.db.show.critCap == false, "compact by default, the crit cap hidden")
+-- Settings saved before 0.3.1 (layout 1) had the block by default: they move to compact.
+local old = ns.CopyDefaults({ version = 1, compact = false, fontSize = 13 }, ns.DEFAULTS)
+ns.Migrate(old)
+check(old.compact == true and old.fontSize == 13 and old.version == ns.DEFAULTS.version, "old settings move to compact, keep the rest")
 local kept = ns.CopyDefaults({ loginMessage = false }, ns.DEFAULTS)
 check(kept.loginMessage == false and kept.version, "filling in defaults keeps what the player set")
 
@@ -154,8 +159,11 @@ local l, s = lines()
 check(ns.Melee.Header(s) == "vs Boss (63)", "no target: vs Boss (63), not " .. ns.Melee.Header(s))
 check(l.hit.text == "6.3%  -1.7" and l.hit.status == "bad", "hit short of 8: " .. l.hit.text .. " " .. l.hit.status)
 check(l.expertise.text == "3.1 / 6.5" and l.expertise.status == "bad", "expertise: " .. l.expertise.text)
+check(l.crit.text == "24.7%" and l.crit.status == "good" and l.crit.short == "Crit 24.7", "crit, the cap hidden by default: " .. l.crit.text)
+ns.db.show.critCap = true
+l = lines()
 -- 100 - 40 - (8 - 6.3) - (6.5 - 3.1) + 4.8 = 59.7
-check(l.crit.text == "24.7% / cap 59.7" and l.crit.status == "good", "crit under the cap: " .. l.crit.text)
+check(l.crit.text == "24.7% / cap 59.7" and l.crit.status == "good", "crit under the cap, shown: " .. l.crit.text)
 check(l.skill.text == "300 / 300" and l.skill.status == "good", "weapon skill: " .. l.skill.text)
 check(l.ap.text == "1252" and l.ap.status == "none", "attack power is base + buffs + debuffs: " .. l.ap.text)
 check(l.damage.text == "100%" and l.damage.status == "none", "damage at 100% is neutral")
@@ -276,6 +284,9 @@ WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = {
 redraw()
 local f = R.frame
 check(f == leStatsFrame and f:IsShown(), "the readout shows for a warrior")
+check(R.compactText:IsShown() and not R.header:IsShown(), "compact by default")
+ns.db.compact = false
+redraw()
 check(R.header:GetText() == "vs Boss (63)" and R.profile:GetText() == "Warrior", "header: " .. tostring(R.header:GetText()))
 local d = drawn()
 check(#d == 6, "six lines; the attack table is off by default: " .. #d)
@@ -398,13 +409,13 @@ WM.class = "WARRIOR"
 redraw()
 
 -- Reset: the position at once, the settings after asking.
-ns.db.compact, ns.db.fontSize = true, 13
+ns.db.compact, ns.db.fontSize = false, 13
 WM.popup = nil
 SlashCmdList.LESTATS("reset")
 check(ns.db.position == nil and WM.popup == "LESTATS_RESET", "reset moves it back and asks about the settings")
 StaticPopupDialogs.LESTATS_RESET.OnAccept()
-check(ns.db == leStatsCharDB and not ns.db.compact and ns.db.fontSize == 11 and ns.db.locked, "settings back to defaults")
+check(ns.db == leStatsCharDB and ns.db.compact and ns.db.fontSize == 11 and ns.db.locked, "settings back to defaults")
 WM.RunTimers()
-check(R.header:IsShown() and R.header.font[2] == 11, "redrawn with the defaults")
+check(R.compactText:IsShown() and R.compactText.font[2] == 11, "redrawn with the defaults")
 
 WM.done = true
