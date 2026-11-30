@@ -15,8 +15,8 @@ and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
-steps under *Next*. Steps 1 (skeleton) and 2 (melee maths) are done; the lines
-show in `/lestats status`, there's no readout on screen yet. Discuss any
+steps under *Next*. Steps 1 (skeleton), 2 (melee maths) and 3 (the readout) are
+done: Warriors and Rogues see the melee lines on screen. Discuss any
 change to the plan with the owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -35,7 +35,9 @@ pages, so cross-check every number with the WoWSims maths.
   - `Build.lua`: `ns.build = nil` here; the install script stamps the commit
     into the installed copy.
   - `Core.lua`: settings (`ns.DEFAULTS`, `Migrate`), events gathered into one
-    update on the next frame (`ns.OnUpdate`, `ns.Soon`), slash commands.
+    update on the next frame (`ns.OnUpdate`, `ns.Soon`), combat state
+    (`ns.InCombat`, `ns.AfterCombat` for what must wait until combat ends),
+    slash commands.
   - `Util.lua`: `ns.Try`, secret values (`ns.IsSecret`, `ns.Num`), timing for
     `/lestats perf` (`ns.Timed`).
   - `Combat.lua`: the attack-table maths, pure functions (no game calls), the
@@ -45,6 +47,9 @@ pages, so cross-check every number with the WoWSims maths.
     the last readable value of each while the game hides them (`stale`), and
     makes the lines (`key`, `label`, `text`, `status`, `detail`, `optional`).
     Warrior and Rogue only until the profiles (step 4).
+  - `UI/Readout.lua`: the on-screen block (or one compact line): draws the
+    lines, fades, lock and drag, test mode. Redraws only on `ns.Soon`'s update;
+    fonts are restyled only in `Readout.Apply` (settings changes).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).
@@ -52,7 +57,7 @@ pages, so cross-check every number with the WoWSims maths.
 - `TESTING.md`: the in-game checklist for the current build.
 - The standard docs: README, CHANGELOG, DEPLOY, SECURITY, ROADMAP, this file.
 
-Still to come (ROADMAP *Next*): feature files and `UI/`, generated
+Still to come (ROADMAP *Next*): more feature files and `UI/` pages, generated
 `Data/Guides.lua`, `tools/` (`guides.json`, `gen_data.py`, `update_data.cmd/.py`,
 `make_release.py`), `release/`, `art/`, LISTING.md. Add them here as they appear.
 
@@ -93,6 +98,9 @@ one):
 - Names: `leStats` folder and title, `leStatsCharDB` (per character), `/lestats`,
   `leStats-<version>.zip`, tags `v<version>`.
 - Version alone in any UI; the build number only in chat.
+- Moving the readout or changing a setting goes through `ns.AfterCombat`.
+- Status colours are muted: green `5BD16B`, amber `E6B84D`, red `E05A5A`,
+  plain `D8D8D8` (UI/Readout.lua).
 - Check every stat value with `issecretvalue` before maths; events, not timers.
 - Guide data is generated from `tools/guides.json`; never edit `Data/Guides.lua`.
 

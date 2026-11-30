@@ -198,7 +198,7 @@ or crit suppression). All in percent. From `sim/core/target.go:534-594`,
   - **Reset this spec** and **Reset all specs**, each asking first;
   - the guide's title, date and link (a copy box: addons can't open a browser).
 - A tuned target puts a small dim `*` after its label on the readout, so it's clear the player
-  is off the guide. The tooltip names the guide value.
+  is off the guide. The settings window shows the guide value beside it.
 - Only what the player changed is saved; untouched lines follow the guide data, so a guide
   update reaches them automatically.
 
@@ -223,7 +223,8 @@ Damage                   100%
   labels. Optional font choice through LibSharedMedia if it's installed (no other libraries).
 - Fade: full opacity in combat or with a hostile target, about 40% otherwise (option, or hide);
   a smooth 0.2 s fade.
-- Click-through when locked; unlock to drag; scale 0.6-1.6; snapped to whole pixels.
+- Click-through when locked; unlock to drag (a soft blue wash and a tooltip while unlocked);
+  scale 0.6-1.6; snapped to whole pixels.
 - **Compact** option: one line, e.g. `Hit 8.0 ✓  Exp 3.1  Crit 24.7/45.5  AP 1252`.
 - Version alone in the UI; the build only in chat (login line, `/lestats help`).
 
@@ -256,8 +257,8 @@ Damage                   100%
   (`GetCritChance`, the hit modifiers, `GetCombatRatingBonus`, `GetExpertise`, `UnitAttackPower`,
   `UnitDamage`, `UnitDefenseSkill`, `GetDodgeChance`...). Every value is checked with
   `issecretvalue` before any maths. While stats are secret, leStats keeps the last readable
-  values, dims the block and says why in the tooltip, and catches up when they're readable
-  again. `UnitLevel`, `UnitCanAttack` and `C_SkillInfo` aren't tagged; they're guarded anyway
+  values, dims them and adds "(last seen)" to the header (the readout lets clicks through, so
+  it has no tooltip while locked), and catches up when they're readable again. `UnitLevel`, `UnitCanAttack` and `C_SkillInfo` aren't tagged; they're guarded anyway
   (nil, −1, secret → 63). Never a Lua error.
 - **Events, not timers:** no OnUpdate. Recalculate on `UNIT_STATS`, `UNIT_ATTACK_POWER`,
   `UNIT_RANGED_ATTACK_POWER`, `UNIT_DAMAGE`, `UNIT_RANGEDDAMAGE`, `UNIT_ATTACK_SPEED`,
@@ -344,13 +345,16 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   table, tested against WoWSims' own per-level values) and `Melee.lua` (the sheet's melee stats,
   secret-safe, and the WeakAura's lines plus expertise and the attack table), shown in
   `/lestats status` for Warriors and Rogues.
+- Step 3, the readout (2026-11-30, 0.3.0-dev): `UI/Readout.lua`, the block (header, label left,
+  value right, muted status colours or dots), compact mode, the fade (0.2 s, 40% or hidden out of
+  combat with no hostile target), lock and drag (click-through when locked, whole-unit position,
+  nothing moves in combat), test mode, stale values dimmed with "(last seen)"; commands `lock`,
+  `unlock`, `compact`, `test`, `reset` (asks before resetting settings).
 
 ## Next
 
-In commit-sized steps (steps 1 and 2 are done):
+In commit-sized steps (steps 1 to 3 are done):
 
-3. **The readout:** layout, colours, header, fade, lock and drag, compact, test mode, secret-value
-   handling.
 4. **Profiles:** spec detection, `tools/guides.json` + `gen_data.py` + `Data/Guides.lua` for all
    profiles.
 5. **The other families:** ranged, spell, healing, tank lines; the in-game check of spell hit

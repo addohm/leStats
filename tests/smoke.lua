@@ -249,4 +249,162 @@ SlashCmdList.LESTATS("status")
 check(WM.Printed("vs Boss %(63%)") and WM.Printed("Hit: 8.0%% %[ok%]") and WM.Printed("Crit: 24.7%% / cap"),
 	"status prints the melee lines")
 
+-- The readout --------------------------------------------------------------------------------------
+
+local R = ns.Readout
+local function hex(color) return ("%02X%02X%02X"):format(color[1] * 255 + 0.5, color[2] * 255 + 0.5, color[3] * 255 + 0.5) end
+local function redraw()
+	ns.Soon()
+	WM.RunTimers()
+end
+-- The drawn rows that are shown: { label, value, color, alpha, dot }.
+local function drawn()
+	local out = {}
+	for _, row in ipairs(R.rows) do
+		if row.label:IsShown() then
+			out[#out + 1] = { label = row.label:GetText(), value = row.value:GetText(), color = hex(row.value.color),
+				alpha = row.value:GetAlpha(), dot = row.dot:IsShown() and hex(row.dot.vertex) or nil }
+		end
+	end
+	return out
+end
+
+-- The warrior from above (2H sword, 300 skill), with 6.3% hit again.
+WM.class = "WARRIOR"
+WM.slots[16] = 1001
+WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = { 1000, 300, -48 }, damage = 1, dualWield = false }
+redraw()
+local f = R.frame
+check(f == leStatsFrame and f:IsShown(), "the readout shows for a warrior")
+check(R.header:GetText() == "vs Boss (63)" and R.profile:GetText() == "Warrior", "header: " .. tostring(R.header:GetText()))
+local d = drawn()
+check(#d == 6, "six lines; the attack table is off by default: " .. #d)
+check(d[1].label == "Hit" and d[1].value == "6.3%  -1.7" and d[1].color == "E05A5A", "hit short is red: " .. d[1].color)
+check(d[2].label == "Expertise" and d[2].color == "E05A5A", "expertise short is red")
+check(d[3].label == "Crit" and d[3].color == "5BD16B", "crit under the cap is green")
+check(d[4].label == "Weapon skill" and d[4].color == "5BD16B", "300 skill is green")
+check(d[5].label == "Attack power" and d[5].color == "D8D8D8", "attack power is plain")
+check(d[6].label == "Damage" and d[6].value == "100%" and d[6].color == "D8D8D8", "damage at 100% is plain")
+check(not f:IsMouseEnabled(), "locked: clicks go through")
+check(f.w >= 150, "at least 150 wide: " .. f.w)
+
+-- Amber within 1% of the target.
+WM.stats.hitMod = 4.5
+redraw()
+check(drawn()[1].color == "E6B84D", "hit within 1% is amber")
+WM.stats.hitMod = 3.3
+
+-- Fading: faded out of combat with no hostile target, full in combat or with one.
+check(f:GetAlpha() == 0.4, "faded out of combat: " .. f:GetAlpha())
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.RunTimers()
+check(f:GetAlpha() == 1, "full in combat")
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+check(f:GetAlpha() == 0.4, "faded again after combat")
+WM.target = { level = 62, hostile = true }
+redraw()
+check(f:GetAlpha() == 1 and R.header:GetText() == "vs 62", "full with a hostile target, measured against it")
+WM.target = nil
+ns.db.fadeHide = true
+redraw()
+check(not f:IsShown(), "hidden out of combat when set to hide")
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.RunTimers()
+check(f:IsShown() and f:GetAlpha() == 1, "back in combat")
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+ns.db.fadeHide = false
+redraw()
+local played = WM.played
+redraw()
+check(WM.played == played, "no new fade when nothing changed")
+
+-- Unlocking, dragging, locking.
+SlashCmdList.LESTATS("unlock")
+check(f:IsMouseEnabled() and f:GetAlpha() == 1, "unlocked: it takes the mouse and shows fully")
+f.scripts.OnDragStart(f)
+check(f.dragging, "dragging")
+f.scripts.OnDragStop(f)
+check(ns.db.position[1] == 100 and ns.db.position[2] == 700, "the position is kept in whole units")
+check(f.points[1][1] == "TOPLEFT" and f.points[1][4] == 100 and f.points[1][5] == 700, "placed by its top left corner")
+SlashCmdList.LESTATS("lock")
+check(not f:IsMouseEnabled() and ns.db.locked, "locked again")
+
+-- In combat, unlocking waits; dragging doesn't start.
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.ClearPrinted()
+SlashCmdList.LESTATS("unlock")
+check(ns.db.locked and WM.Printed("when combat ends"), "unlock waits for the end of combat")
+f.scripts.OnDragStart(f)
+check(not f.dragging, "no dragging in combat")
+WM.Fire("PLAYER_REGEN_ENABLED")
+check(not ns.db.locked, "unlocked once combat ended")
+f.scripts.OnDragStart(f)
+WM.Fire("PLAYER_REGEN_DISABLED")
+check(not f.dragging and not f.moving, "combat starting mid-drag drops it")
+WM.Fire("PLAYER_REGEN_ENABLED")
+SlashCmdList.LESTATS("lock")
+WM.RunTimers()
+
+-- Compact: one line, coloured parts; a non-boss target shows first.
+SlashCmdList.LESTATS("compact")
+WM.RunTimers()
+local text = R.compactText:GetText()
+check(R.compactText:IsShown() and not R.header:IsShown() and #drawn() == 0, "compact: one line only")
+check(text:find("|cffE05A5AHit 6.3|r", 1, true) and text:find("Crit 24.7/59.7", 1, true) and text:find("AP 1252", 1, true),
+	"compact parts: " .. text)
+check(not text:find("vs "), "no header against a boss")
+WM.target = { level = 61, hostile = true }
+redraw()
+check(R.compactText:GetText():find("vs 61", 1, true), "compact names a non-boss target")
+WM.target = nil
+SlashCmdList.LESTATS("compact")
+WM.RunTimers()
+check(not R.compactText:IsShown() and #drawn() == 6, "back to the block")
+
+-- Dots instead of coloured values; optional lines when turned on.
+ns.db.dots = true
+redraw()
+d = drawn()
+check(d[1].color == "D8D8D8" and d[1].dot == "E05A5A" and d[5].dot == nil, "dots: plain values, coloured dots, none for plain lines")
+ns.db.dots = false
+ns.db.show.table = true
+redraw()
+d = drawn()
+check(#d == 7 and d[7].label == "Attack table", "the attack table when turned on")
+ns.db.show.table = false
+
+-- Stats the game hides: the last values, dimmed, and the header says so.
+WM.stats.crit = WM.SECRET
+redraw()
+check(R.header:GetText():find("last seen") and drawn()[3].alpha == 0.6, "stale values are dimmed")
+WM.stats.crit = 24.7
+redraw()
+check(not R.header:GetText():find("last seen") and drawn()[3].alpha == 1, "fresh again")
+
+-- A class without lines yet: nothing shows, unless testing or unlocked to place it.
+WM.class = "MAGE"
+redraw()
+check(not f:IsShown(), "a mage sees nothing yet")
+SlashCmdList.LESTATS("test")
+check(f:IsShown() and R.profile:GetText() == "Test" and #drawn() == 6 and f:GetAlpha() == 1, "test mode shows samples")
+SlashCmdList.LESTATS("test")
+check(not f:IsShown(), "test mode off")
+SlashCmdList.LESTATS("unlock")
+check(f:IsShown() and R.profile:GetText() == "Test", "unlocked, a mage sees samples to place it")
+SlashCmdList.LESTATS("lock")
+WM.class = "WARRIOR"
+redraw()
+
+-- Reset: the position at once, the settings after asking.
+ns.db.compact, ns.db.fontSize = true, 13
+WM.popup = nil
+SlashCmdList.LESTATS("reset")
+check(ns.db.position == nil and WM.popup == "LESTATS_RESET", "reset moves it back and asks about the settings")
+StaticPopupDialogs.LESTATS_RESET.OnAccept()
+check(ns.db == leStatsCharDB and not ns.db.compact and ns.db.fontSize == 11 and ns.db.locked, "settings back to defaults")
+WM.RunTimers()
+check(R.header:IsShown() and R.header.font[2] == 11, "redrawn with the defaults")
+
 WM.done = true

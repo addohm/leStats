@@ -37,8 +37,70 @@ local function Permissive(t)
 	end })
 end
 
+-- Font strings and textures: they keep what they're given, so tests can look.
+local function Region(kind)
+	local r = Permissive({ kind = kind, shown = true, points = {}, alpha = 1 })
+	function r:Show() self.shown = true end
+	function r:Hide() self.shown = false end
+	function r:SetShown(v) self.shown = v and true or false end
+	function r:IsShown() return self.shown end
+	function r:SetText(t) self.text = t end
+	function r:GetText() return self.text end
+	function r:SetTextColor(red, green, blue) self.color = { red, green, blue } end
+	function r:SetVertexColor(red, green, blue) self.vertex = { red, green, blue } end
+	function r:SetAlpha(a) self.alpha = a end
+	function r:GetAlpha() return self.alpha end
+	function r:SetPoint(...) table.insert(self.points, { ... }) end
+	function r:ClearAllPoints() self.points = {} end
+	function r:SetFont(font, size, flags) self.font = { font, size, flags } end
+	-- About 6 pixels a character, colour codes left out.
+	function r:GetStringWidth() return #((self.text or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) * 6 end
+	return r
+end
+
+-- An animation group plays at once: OnFinished runs as soon as Play is called.
+local function AnimationGroup()
+	local g = Permissive({ scripts = {} })
+	function g:CreateAnimation()
+		local a = Permissive({})
+		function a:SetFromAlpha(v) self.from = v end
+		function a:SetToAlpha(v) self.to = v end
+		self.anim = a
+		return a
+	end
+	function g:SetScript(event, fn) self.scripts[event] = fn end
+	function g:Play()
+		M.played = (M.played or 0) + 1
+		if self.scripts.OnFinished then self.scripts.OnFinished(self) end
+	end
+	return g
+end
+
+M.left, M.top = 100.4, 699.6 -- where a dragged frame ends up (GetLeft, GetTop)
+
 local function NewFrame(kind, name, parent)
-	local f = { kind = kind, name = name, parent = parent, shown = true, scripts = {}, events = {} }
+	local f = { kind = kind, name = name, parent = parent, shown = true, scripts = {}, events = {}, points = {},
+		alpha = 1, scale = 1, w = 0, h = 0, mouse = false }
+	function f:SetAlpha(a) self.alpha = a end
+	function f:GetAlpha() return self.alpha end
+	function f:SetScale(v) self.scale = v end
+	function f:GetScale() return self.scale end
+	function f:SetSize(w, h) self.w, self.h = w, h end
+	function f:GetWidth() return self.w end
+	function f:GetHeight() return self.h end
+	function f:SetPoint(...) table.insert(self.points, { ... }) end
+	function f:ClearAllPoints() self.points = {} end
+	function f:GetPoint(i) local p = self.points[i or 1] or {} return p[1], p[2], p[3], p[4], p[5] end
+	function f:EnableMouse(v) self.mouse = v and true or false end
+	function f:IsMouseEnabled() return self.mouse end
+	function f:StartMoving() self.dragging = true end
+	function f:StopMovingOrSizing() self.dragging = false end
+	function f:GetLeft() return M.left end
+	function f:GetTop() return M.top end
+	function f:SetShown(v) if v then self:Show() else self:Hide() end end
+	function f:CreateFontString() return Region("FontString") end
+	function f:CreateTexture() return Region("Texture") end
+	function f:CreateAnimationGroup() return AnimationGroup() end
 	function f:SetScript(event, fn) self.scripts[event] = fn end
 	function f:GetScript(event) return self.scripts[event] end
 	function f:RegisterEvent(e)
@@ -64,7 +126,12 @@ M.NewFrame = NewFrame
 
 function CreateFrame(kind, name, parent) return NewFrame(kind, name, parent) end
 UIParent = NewFrame("Frame", "UIParent")
+GameTooltip = NewFrame("GameTooltip", "GameTooltip")
 SlashCmdList = {}
+StaticPopupDialogs = {}
+function StaticPopup_Show(name) M.popup = name end
+STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+M.combat = false -- UnitAffectingCombat("player")
 
 -- Fires an event at every frame that registered it. A unit event reaches a frame only when its
 -- first argument is one of the units the frame asked for.
@@ -104,7 +171,7 @@ function M.ClearPrinted() M.printed = {} end
 function strtrim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 function debugprofilestop() return os.clock() * 1000 end
 function InCombatLockdown() return false end
-function UnitAffectingCombat() return false end
+function UnitAffectingCombat() return M.combat end
 function UnitClass(unit) if unit == "player" then return M.class:sub(1, 1) .. M.class:sub(2):lower(), M.class end end
 
 -- The target: nil for none, else { level, hostile }.

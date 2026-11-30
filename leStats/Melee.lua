@@ -78,12 +78,11 @@ end
 -- can't be read).
 local function Target(playerLevel)
 	local level
-	if Yes(ns.Try(UnitExists, "target")) and Yes(ns.Try(UnitCanAttack, "player", "target")) then
-		level = ns.Num(ns.Try(UnitLevel, "target"))
-	end
+	local hostile = Yes(ns.Try(UnitExists, "target")) and Yes(ns.Try(UnitCanAttack, "player", "target"))
+	if hostile then level = ns.Num(ns.Try(UnitLevel, "target")) end
 	local effective = ns.Combat.TargetLevel(playerLevel, level)
 	local isBoss = not level or level <= 0 or level >= playerLevel + 3
-	return effective, isBoss
+	return effective, isBoss, hostile
 end
 
 -- A snapshot of everything the melee lines need, read now.
@@ -91,7 +90,7 @@ function Melee.Read()
 	stale = false
 	local s = {}
 	s.playerLevel = Keep("level", ns.Try(UnitLevel, "player")) or 60
-	s.targetLevel, s.isBoss = Target(s.playerLevel)
+	s.targetLevel, s.isBoss, s.hostile = Target(s.playerLevel)
 	local hitCR = rawget(_G, "CR_HIT_MELEE") or 6
 	s.hit = Sum(Read("hitRating", GetCombatRatingBonus, hitCR), Read("hitMod", GetHitModifier))
 	s.crit = Read("crit", GetCritChance)
@@ -145,13 +144,15 @@ function Melee.Header(s)
 end
 
 -- The lines for a snapshot, in order. Each: key, label, text (the value as the readout shows it),
--- status ("good", "near", "bad" or "none"), detail (more words, for chat and tooltips), and
--- optional (shown only when the player turns it on).
+-- short (the compact readout's few characters), status ("good", "near", "bad" or "none"), detail
+-- (more words, for chat and tooltips), and optional (shown only when the player turns it on).
+local SHORT = { hit = "Hit", expertise = "Exp", crit = "Crit", skill = "Skill", ap = "AP", damage = "Dmg" }
 function Melee.Lines(s)
 	local c, out = s.combat, {}
-	local function Add(key, label, text, status, detail, optional)
+	local function Add(key, label, text, status, detail, optional, short)
 		out[#out + 1] = { key = key, label = label, text = text or "-", status = text and status or "none",
-			detail = detail, optional = optional }
+			detail = detail, optional = optional,
+			short = SHORT[key] and (SHORT[key] .. " " .. (text and short or "-")) or nil }
 	end
 
 	-- Hit: what's still needed for specials not to miss; white swings' cap too when dual-wielding.
@@ -160,7 +161,7 @@ function Melee.Lines(s)
 		local text = Pct(s.hit) .. (short > EPSILON and ("  -%.1f"):format(short) or "")
 		local detail = ("cap %.1f%%"):format(c.hitCap)
 		if s.dualWield then detail = detail .. (", white swings %.1f%%"):format(c.whiteCap) end
-		Add("hit", "Hit", text, Reach(s.hit, c.hitCap), detail)
+		Add("hit", "Hit", text, Reach(s.hit, c.hitCap), detail, nil, ("%.1f"):format(s.hit))
 	else
 		Add("hit", "Hit")
 	end
@@ -170,7 +171,7 @@ function Melee.Lines(s)
 		local cap = s.front and c.parryCap or c.dodgeCap
 		Add("expertise", "Expertise", ("%.1f / %.1f"):format(s.expertise, cap), Reach(s.expertise, cap),
 			s.front and ("dodges gone at %.1f, parries at %.1f"):format(c.dodgeCap, c.parryCap)
-				or ("dodges gone at %.1f"):format(c.dodgeCap))
+				or ("dodges gone at %.1f"):format(c.dodgeCap), nil, ("%.1f"):format(s.expertise))
 	else
 		Add("expertise", "Expertise")
 	end
@@ -180,7 +181,7 @@ function Melee.Lines(s)
 		Add("crit", "Crit", ("%s / cap %.1f"):format(Pct(s.crit), c.critCap),
 			s.crit <= c.critCap + EPSILON and "good" or "bad",
 			c.critHeadroom >= 0 and ("%.1f below the cap"):format(c.critHeadroom)
-				or ("%.1f over the cap: wasted"):format(-c.critHeadroom))
+				or ("%.1f over the cap: wasted"):format(-c.critHeadroom), nil, ("%.1f/%.1f"):format(s.crit, c.critCap))
 	else
 		Add("crit", "Crit")
 	end
@@ -189,17 +190,17 @@ function Melee.Lines(s)
 	if s.skill then
 		local text = s.skillMod ~= 0 and ("%d (%+d) / %d"):format(s.skillRank, s.skillMod, s.skillMax)
 			or ("%d / %d"):format(s.skillRank, s.skillMax)
-		Add("skill", "Weapon skill", text, s.skill >= s.skillMax and "good" or "bad")
+		Add("skill", "Weapon skill", text, s.skill >= s.skillMax and "good" or "bad", nil, nil, tostring(s.skill))
 	else
 		Add("skill", "Weapon skill")
 	end
 
-	Add("ap", "Attack power", s.ap and ("%d"):format(s.ap), "none")
+	Add("ap", "Attack power", s.ap and ("%d"):format(s.ap), "none", nil, nil, s.ap and ("%d"):format(s.ap))
 
 	-- Damage modifier: white at 100, green above, red below.
 	if s.damage then
 		local pct = math.floor(s.damage * 100 + 0.5)
-		Add("damage", "Damage", pct .. "%", pct > 100 and "good" or pct < 100 and "bad" or "none")
+		Add("damage", "Damage", pct .. "%", pct > 100 and "good" or pct < 100 and "bad" or "none", nil, nil, pct .. "%")
 	else
 		Add("damage", "Damage")
 	end

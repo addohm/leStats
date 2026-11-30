@@ -10,6 +10,18 @@ local SCHEMA = 1
 local DEFAULTS = {
 	version = SCHEMA,
 	loginMessage = true, -- the one line in chat at login: the version and build
+	-- The readout (UI/Readout.lua)
+	locked = true,       -- click-through; unlock to drag it
+	position = nil,      -- { x, y }: its top left corner, from the screen's bottom left
+	scale = 1,           -- 0.6 to 1.6
+	fontSize = 11,
+	outline = true,      -- a thin outline on the text; false: a shadow
+	background = true,   -- a subtle dark panel behind it
+	dots = false,        -- a small status dot before each value instead of coloured values
+	compact = false,     -- one line instead of a block
+	fadeAlpha = 0.4,     -- its opacity out of combat with no hostile target
+	fadeHide = false,    -- hide it then instead
+	show = { table = false }, -- optional lines the player turned on (the attack table)
 }
 ns.DEFAULTS = DEFAULTS
 
@@ -30,6 +42,29 @@ local function Migrate(db)
 	if type(db.version) ~= "number" then db.version = 0 end
 	-- Nothing has moved yet. Each change goes here as: if db.version < N then ... end
 	db.version = SCHEMA
+end
+
+-- Combat ------------------------------------------------------------------------------------------
+
+-- Whether the player is in combat. InCombatLockdown is still false while PLAYER_REGEN_DISABLED is
+-- being handled, so the event's own flag and UnitAffectingCombat count too.
+ns.inCombat = false
+function ns.InCombat()
+	if ns.inCombat or InCombatLockdown() then return true end
+	local v = UnitAffectingCombat("player")
+	return not ns.IsSecret(v) and v == true
+end
+
+-- Moving the readout and changing settings wait until combat ends. Runs fn now out of combat;
+-- in combat, says so and runs it when combat ends.
+local afterCombat = {}
+function ns.AfterCombat(what, fn)
+	if not ns.InCombat() then
+		fn()
+		return
+	end
+	afterCombat[#afterCombat + 1] = fn
+	ns.Print(what .. " when combat ends.")
 end
 
 function ns.Print(msg)
@@ -111,7 +146,19 @@ function OnEvent(event, arg)
 		Migrate(leStatsCharDB)
 		ns.db = leStatsCharDB
 	elseif event == "PLAYER_LOGIN" then
+		ns.inCombat = ns.InCombat()
 		if ns.db.loginMessage then ns.Print(ns.Version(true) .. " loaded. /lestats help lists the commands.") end
+		ns.Readout.Init()
+		ns.Soon()
+	elseif event == "PLAYER_REGEN_DISABLED" then
+		ns.inCombat = true
+		ns.Readout.CombatStarted()
+		ns.Soon()
+	elseif event == "PLAYER_REGEN_ENABLED" then
+		ns.inCombat = false
+		local list = afterCombat
+		afterCombat = {}
+		for _, fn in ipairs(list) do fn() end
 		ns.Soon()
 	else
 		ns.Soon()
@@ -123,8 +170,38 @@ end
 local function Help()
 	ns.Print(ns.Version(true))
 	ns.Print("/lestats help - this list")
+	ns.Print("/lestats unlock - drag the readout where you want it; /lestats lock when done")
+	ns.Print("/lestats compact - one line instead of a block (again: back to the block)")
+	ns.Print("/lestats test - sample values on the readout, to place and judge it (again: off)")
+	ns.Print("/lestats reset - put the readout back in its place, and choose whether to reset the settings")
 	ns.Print("/lestats status - what leStats sees")
 	ns.Print("/lestats perf - what leStats' work has cost since login (or /lestats perf reset)")
+end
+
+-- Every setting back to its default, after asking.
+StaticPopupDialogs.LESTATS_RESET = {
+	text = "Reset every leStats setting for this character to its default?",
+	button1 = rawget(_G, "YES") or "Yes",
+	button2 = rawget(_G, "NO") or "No",
+	OnAccept = function()
+		ns.AfterCombat("leStats will reset its settings", function()
+			leStatsCharDB = CopyDefaults({}, DEFAULTS)
+			ns.db = leStatsCharDB
+			ns.Readout.Apply()
+			ns.Print("settings reset.")
+		end)
+	end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+}
+
+local function Reset()
+	ns.AfterCombat("leStats will move the readout back", function()
+		ns.Readout.ResetPosition()
+		ns.Print("the readout is back in its place.")
+		StaticPopup_Show("LESTATS_RESET")
+	end)
 end
 
 local function Status()
@@ -164,6 +241,23 @@ SlashCmdList.LESTATS = function(msg)
 	cmd = cmd:lower()
 	if cmd == "" or cmd == "help" then
 		Help()
+	elseif cmd == "lock" or cmd == "unlock" then
+		local locked = cmd == "lock"
+		ns.AfterCombat("leStats will " .. cmd .. " the readout", function()
+			ns.Readout.SetLocked(locked)
+			ns.Print(locked and "the readout is locked: clicks go through it." or "drag the readout where you want it, then /lestats lock.")
+		end)
+	elseif cmd == "compact" then
+		ns.AfterCombat("leStats will switch the readout", function()
+			ns.db.compact = not ns.db.compact
+			ns.Readout.Apply()
+			ns.Print(ns.db.compact and "compact: one line." or "the full block.")
+		end)
+	elseif cmd == "test" then
+		ns.Readout.SetTest(not ns.Readout.test)
+		ns.Print(ns.Readout.test and "sample values on the readout; /lestats test again to end." or "sample values off.")
+	elseif cmd == "reset" then
+		Reset()
 	elseif cmd == "status" then
 		Status()
 	elseif cmd == "perf" then

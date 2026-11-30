@@ -15,7 +15,7 @@ except ImportError:
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 ADDON = "leStats"
-ALLOWED_GLOBALS = {"leStatsCharDB", "SLASH_LESTATS1"}
+ALLOWED_GLOBALS = {"leStatsCharDB", "SLASH_LESTATS1", "leStatsFrame"}
 
 # Real WoW functions the fake client leaves out, which the addon only calls when they exist.
 OPTIONAL_GLOBALS = {"issecretvalue"}
