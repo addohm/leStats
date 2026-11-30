@@ -8,6 +8,7 @@ All notable changes to leStats. The format follows
 
 ### Added
 
+- The skeleton (0.1.0-dev): leStats loads, says its version and build at login, gathers stat events into one update per frame, and has `/lestats help`, `status` and `perf`. Tests run against a fake client; `tools/install_forever.cmd` installs it; TESTING.md lists what to check in game (2026-11-30).
 - Standard docs: README, CLAUDE, CHANGELOG, DEPLOY, SECURITY and ROADMAP (2026-11-29).
 - Filled in the docs with what's known so far (no code yet) and open questions (2026-11-29).
 - The plan in ROADMAP.md: every class and spec, defaults from Wowhead's Forever guides, an advanced mode to tune and reset them; README, CLAUDE, DEPLOY and SECURITY describe it (2026-11-29).

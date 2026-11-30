@@ -1,0 +1,5 @@
+# Python tooling and scratch downloads
+.venv/
+.scratch/
+.source/
+__pycache__/

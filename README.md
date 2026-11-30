@@ -9,19 +9,27 @@ boss or your target, and coloured so you can see at a glance what's capped and
 what isn't. The targets come from each spec's Wowhead Forever guide; advanced
 mode lets you tune them and reset them.
 
-**Not built yet.** The design is in [ROADMAP.md](ROADMAP.md).
+**Early days:** the skeleton loads, but there's no readout yet. The design is in
+[ROADMAP.md](ROADMAP.md).
 
 ## Getting started
 
-There is nothing to install yet. Once there is, it will install like the
-owner's other addons: clone `addohm/leStats` on the Windows PC and run
-`tools\install_forever.cmd`, which copies the addon into
-`_forever_\Interface\AddOns\leStats`.
+On Windows: clone `addohm/leStats` and run `tools\install_forever.cmd` from a
+terminal. It pulls the latest, copies the addon into
+`_forever_\Interface\AddOns\leStats` and stamps the build; then fully restart
+the game. Details in [DEPLOY.md](DEPLOY.md).
+
+Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
+`.venv/bin/python tests/run_tests.py` runs the checks against a fake client.
 
 ## Usage
 
-Planned: `/lestats` opens the settings; `/lestats lock | unlock | reset |
-compact | test | help`. See ROADMAP.md for the full plan.
+- `/lestats help`: the version, build and commands
+- `/lestats status`: what leStats sees (class, level, any events the client refused)
+- `/lestats perf`: what its work has cost since login; `/lestats perf reset` clears it
+
+Planned: `/lestats` opens the settings; `lock`, `unlock`, `reset`, `compact` and
+`test`. See ROADMAP.md for the full plan.
 
 ## Docs
 
@@ -29,4 +37,5 @@ compact | test | help`. See ROADMAP.md for the full plan.
 - [DEPLOY.md](DEPLOY.md): how it's deployed
 - [SECURITY.md](SECURITY.md): secrets, access, reporting problems
 - [ROADMAP.md](ROADMAP.md): what's done and what's next
+- [TESTING.md](TESTING.md): what to check in game
 - [CLAUDE.md](CLAUDE.md): notes for Claude working on it

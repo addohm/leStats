@@ -14,9 +14,9 @@ defaults from Wowhead's Forever guides; advanced mode lets the player tune them
 and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
-**Nothing is built yet.** The plan is in ROADMAP.md (*The plan*), drafted
-2026-11-29, its questions settled 2026-11-30, and waiting for the owner's go.
-Don't write code until the owner says so; discuss changes to the plan first.
+The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
+steps under *Next*. Step 1, the skeleton, is done; no readout yet. Discuss any
+change to the plan with the owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
 the APIs from Blizzard's Forever UI code (`github.com/Gethe/wow-ui-source`,
@@ -28,16 +28,25 @@ pages, so cross-check every number with the WoWSims maths.
 
 ## Layout
 
-- `README.md`, `CHANGELOG.md`, `DEPLOY.md`, `SECURITY.md`, `ROADMAP.md`: the
-  standard docs
-- `CLAUDE.md`: this file
+- `leStats/`: the addon.
+  - `leStats.toc`: the file list, `## Version` (the only version source),
+    SavedVariables. A `.toc` change needs a full game restart, not `/reload`.
+  - `Build.lua`: `ns.build = nil` here; the install script stamps the commit
+    into the installed copy.
+  - `Core.lua`: settings (`ns.DEFAULTS`, `Migrate`), events gathered into one
+    update on the next frame (`ns.OnUpdate`, `ns.Soon`), slash commands.
+  - `Util.lua`: `ns.Try`, secret values (`ns.IsSecret`, `ns.Num`), timing for
+    `/lestats perf` (`ns.Timed`).
+- `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
+  from Forever's API docs only, secret values that error when touched),
+  `smoke.lua` (the scenarios).
+- `tools/install_forever.cmd`: the owner runs it on the PC (CRLF, see DEPLOY.md).
+- `TESTING.md`: the in-game checklist for the current build.
+- The standard docs: README, CHANGELOG, DEPLOY, SECURITY, ROADMAP, this file.
 
-Planned (ROADMAP *Next*), following leBoof/lecdm/leProfit: `leStats/` (the
-addon: `.toc`, `Build.lua`, `Core.lua`, feature files, `UI/`, generated
-`Data/Guides.lua`), `tools/` (`install_forever.cmd`, `gen_data.py`,
-`update_data.cmd/.py`, `make_release.py`), `tests/` (lupa runner, fake client,
-smoke test), `release/`, `art/`, plus TESTING.md and LISTING.md. Update this list
-as they appear.
+Still to come (ROADMAP *Next*): feature files and `UI/`, generated
+`Data/Guides.lua`, `tools/` (`guides.json`, `gen_data.py`, `update_data.cmd/.py`,
+`make_release.py`), `release/`, `art/`, LISTING.md. Add them here as they appear.
 
 ## Workflow
 
@@ -51,15 +60,28 @@ as they appear.
    - SECURITY.md: when secrets, access or permissions change
    - ROADMAP.md: when something on it is done, or new plans are made
    - this file: when the layout, workflow or conventions change
-4. Run the checks, then commit. There are none yet (no code); add the lint
-   and test commands here once they exist.
+4. Run the checks, then commit:
+   `.venv/bin/python tests/run_tests.py` (first time:
+   `python3 -m venv .venv && .venv/bin/pip install lupa`). It checks Lua 5.1
+   syntax, the `.toc` against the files on disk, new globals against
+   `ALLOWED_GLOBALS`, reads of undefined globals, and runs `smoke.lua`. There's
+   no linter, as in the other addons.
+5. Push, then tell the owner "Pushed: <commit>". The owner tries it in game with
+   `tools\install_forever.cmd`; add what to check to TESTING.md.
 
 ## Conventions
 
-Set with the first code; the plan is to follow the sibling addons (leBoof,
-lecdm, leProfit in the workspaces next to this one):
+As the sibling addons (leBoof, lecdm, leProfit in the workspaces next to this
+one):
 
 - Lua 5.1, no libraries (LibSharedMedia optional, fonts only), tabs, `local _, ns = ...`.
+  Each file opens with a comment saying what it's for; comments say why, plainly.
+- New settings go in `ns.DEFAULTS`; a moved or renamed one bumps `SCHEMA` and is
+  carried over in `Migrate` (Core.lua).
+- Every new global (a named frame, a slash command) goes in `ALLOWED_GLOBALS` in
+  `tests/run_tests.py`; every `.lua` file in the `.toc`.
+- New events must be in Forever's API docs and in `KNOWN_EVENTS` in
+  `tests/wowmock.lua`.
 - Names: `leStats` folder and title, `leStatsCharDB` (per character), `/lestats`,
   `leStats-<version>.zip`, tags `v<version>`.
 - Version alone in any UI; the build number only in chat.

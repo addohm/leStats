@@ -3,7 +3,7 @@
 What's done for leStats, and what's next. Update it in the same commit as the
 change.
 
-## The plan (drafted 2026-11-29, questions settled 2026-11-30, waiting for the owner's go)
+## The plan (drafted 2026-11-29, agreed 2026-11-30)
 
 **The mission** (the owner, 2026-11-30): *A clean and simple visual aid that reports the player's raid readiness by showing the stats and highlighting anything lacking.*
 
@@ -336,14 +336,15 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 - Standard docs (2026-11-29).
 - The plan above, drafted from the owner's proposal and additions (2026-11-29).
 - Its questions settled by the owner (2026-11-30).
+- Step 1, the skeleton (2026-11-30, 0.1.0-dev): `leStats/` (`.toc`, `Build.lua`, `Core.lua`,
+  `Util.lua`), the tests (lupa runner, fake client with Forever's events and secret values,
+  smoke scenarios), `tools/install_forever.cmd`, TESTING.md. It loads, prints its version and
+  build, gathers events into one update per frame, and has `help`, `status` and `perf`.
 
 ## Next
 
-Once the owner agrees the plan, in commit-sized steps:
+In commit-sized steps (step 1 is done):
 
-1. **Skeleton:** `leStats/` with the `.toc`, `Build.lua`, `Core.lua` (defaults, print, events
-   coalesced, slash commands), `tests/` (lupa runner, fake client, smoke test),
-   `tools/install_forever.cmd`, `.gitattributes`, `.gitignore`.
 2. **Melee maths and WeakAura parity:** the attack-table module with tests against the WoWSims
    numbers, and the five WeakAura lines for Warrior and Rogue.
 3. **The readout:** layout, colours, header, fade, lock and drag, compact, test mode, secret-value
@@ -356,7 +357,7 @@ Once the owner agrees the plan, in commit-sized steps:
    compartment.
 7. **Advanced mode:** the profile editor, resets, the `*` marker.
 8. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
-   `TESTING.md`; first release 0.9.0-alpha.
+   TESTING.md brought up to date; first release 0.9.0-alpha.
 
 ## Ideas
 
