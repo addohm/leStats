@@ -22,11 +22,14 @@ function Combat.LevelDiff(playerLevel, targetLevel)
 	return math.min(targetLevel - playerLevel, 3)
 end
 
--- The target's level for the sums: its own if it's a hostile unit with a plain level, else a boss
--- 3 levels above the player. Skulls (-1) count as bosses.
-function Combat.TargetLevel(playerLevel, targetLevel)
-	if type(targetLevel) ~= "number" or targetLevel <= 0 then return playerLevel + 3 end
-	return math.min(targetLevel, playerLevel + 3)
+-- A raid boss's level: what the readout measures against when there's no hostile target.
+Combat.BOSS_LEVEL = 63
+
+-- The target's level for the sums: its own if it's a hostile unit with a plain level, else a raid
+-- boss. Skulls (-1) and anything above 63 count as a raid boss.
+function Combat.TargetLevel(_, targetLevel)
+	if type(targetLevel) ~= "number" or targetLevel <= 0 then return Combat.BOSS_LEVEL end
+	return math.min(targetLevel, Combat.BOSS_LEVEL)
 end
 
 -- One hand's attack table against a target, before the player's hit and expertise.

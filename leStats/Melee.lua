@@ -81,7 +81,7 @@ local function Target(playerLevel)
 	local hostile = Yes(ns.Try(UnitExists, "target")) and Yes(ns.Try(UnitCanAttack, "player", "target"))
 	if hostile then level = ns.Num(ns.Try(UnitLevel, "target")) end
 	local effective = ns.Combat.TargetLevel(playerLevel, level)
-	local isBoss = not level or level <= 0 or level >= playerLevel + 3
+	local isBoss = effective == ns.Combat.BOSS_LEVEL
 	return effective, isBoss, hostile
 end
 

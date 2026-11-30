@@ -6,6 +6,10 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- With no hostile target the readout measures against a level 63 raid boss at any level; it said `vs Boss (62)` on a level 59 character (2026-11-30).
+
 ### Added
 
 - The readout (0.3.0-dev): a small block on screen with the melee lines (label left, value right, coloured green, amber or red against each target, or status dots), fading to 40% out of combat with no hostile target; `/lestats lock`, `unlock` (drag it), `compact` (one line), `test` (sample values) and `reset`. Stats the game hides show their last values, dimmed, with "(last seen)" (2026-11-30).
