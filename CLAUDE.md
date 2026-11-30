@@ -4,6 +4,9 @@ Orientation for Claude working on leStats. Read this first.
 
 ## What this is
 
+**The mission** (the owner's words): *A clean and simple visual aid that reports the player's raid readiness by showing the stats and highlighting anything lacking.* Judge every change
+against it, and keep it simple.
+
 leStats is a WoW: Forever addon (Interface 16001): a small readout of the stats
 that matter for the player's spec, against a level 63 boss or the target's level,
 coloured against each stat's target. Every class and spec has a profile with

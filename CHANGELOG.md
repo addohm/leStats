@@ -13,3 +13,4 @@ All notable changes to leStats. The format follows
 - The plan in ROADMAP.md: every class and spec, defaults from Wowhead's Forever guides, an advanced mode to tune and reset them; README, CLAUDE, DEPLOY and SECURITY describe it (2026-11-29).
 - No Shaman tank profile: the owner ruled it out as not viable at endgame (2026-11-29).
 - The plan's questions settled: own settings window, guide numbers as defaults (Fury hit 8%, not the Classic 9%), tank profiles always count attacks from the front (2026-11-30).
+- The mission, in the owner's words, opens README, ROADMAP and CLAUDE (2026-11-30).

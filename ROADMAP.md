@@ -5,6 +5,8 @@ change.
 
 ## The plan (drafted 2026-11-29, questions settled 2026-11-30, waiting for the owner's go)
 
+**The mission** (the owner, 2026-11-30): *A clean and simple visual aid that reports the player's raid readiness by showing the stats and highlighting anything lacking.*
+
 leStats is a WoW: Forever addon: a small, quiet readout of the stats that matter for the
 player's spec, measured against a level 63 raid boss (or the hostile target's level) and
 coloured so it's clear at a glance what's capped, what isn't, and what's wasted.

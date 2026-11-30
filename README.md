@@ -1,5 +1,7 @@
 # leStats
 
+**A clean and simple visual aid that reports the player's raid readiness by showing the stats and highlighting anything lacking.**
+
 A WoW: Forever addon for every class and spec: a small, quiet readout of the
 stats that matter for your spec (hit, expertise, crit and its cap, weapon skill,
 spell hit, healing, Defense, avoidance...), measured against a level 63 raid
