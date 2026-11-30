@@ -3,7 +3,7 @@
 What's done for leStats, and what's next. Update it in the same commit as the
 change.
 
-## The plan (drafted 2026-11-29, waiting for the owner's go)
+## The plan (drafted 2026-11-29, questions settled 2026-11-30, waiting for the owner's go)
 
 leStats is a WoW: Forever addon: a small, quiet readout of the stats that matter for the
 player's spec, measured against a level 63 raid boss (or the hostile target's level) and
@@ -24,6 +24,17 @@ Decided by the owner, 2026-11-29:
 - Tuning is saved **per character**.
 - No Shaman tank profile: it's a meme spec, not viable at endgame. A Shaman who tanks uses
   Enhancement and can turn the tank lines on in advanced mode.
+
+Decided by the owner, 2026-11-30:
+
+- Settings live in leStats' **own window** (the house widgets, as leBoof and lecdm), with a small
+  Options → AddOns entry that opens it.
+- The **guide's numbers are the defaults.** Only Forever guides count: Classic figures (such as
+  9% melee hit) are wrong for Forever, so every number is checked against the Forever page and
+  the WoWSims Forever maths.
+- **Front or behind isn't a setting:** tank profiles (Protection warrior and paladin, Feral bear)
+  always count parry and block, with expertise to 14%; every other profile assumes it attacks
+  from behind. No stance detection.
 - Name: leStats (repo `addohm/leStats`); folder, `.toc`, title, SavedVariables and frames all
   use it; the slash command is `/lestats`.
 
@@ -217,9 +228,9 @@ Damage                   100%
 ### Settings and commands
 
 - Options: look (background, font size, outline, dot or text colour, amber band, scale, compact,
-  fade alpha or hide, lock), behaviour (on/off for this character, profile override, the
-  front/behind choice for the profile), per-line show boxes, and the Advanced switch. Where they
-  live is open question 1.
+  fade alpha or hide, lock), behaviour (on/off for this character, profile override), per-line
+  show boxes, and the Advanced switch, all in leStats' own window. Options → AddOns has a small
+  entry (icon, name and version, an Enable box, an "Open leStats" button) that opens it.
 - `/lestats` opens the settings; `/lestats lock | unlock | reset | compact | test | help |
   status | debug | perf`. `test` shows sample values to place the frame; `reset` puts the frame
   back and asks before resetting settings.
@@ -280,25 +291,7 @@ Damage                   100%
   puts the guide value back.
 - No Lua errors in instances, in combat, or with secret values.
 
-### Open questions for the owner
-
-1. **Where the settings live.** The proposal asked for the Options → AddOns panel built with the
-   vertical-layout Settings API. leBoof, leproc and lecdm instead use their own window (the
-   house widgets) plus a small Options → AddOns entry that opens it. The advanced editor (guide
-   value beside each target, a reset per line, reordering) doesn't fit the vertical layout's
-   checkbox/slider/dropdown rows well. My pick: the own window, with the Options entry.
-2. **When a guide disagrees with the game's maths.** Fury's guide says hit to 9% (the Classic
-   figure; Forever's cap is 8%) and weapon skill to 305 (the Rogue guides say 308). Some
-   guides leave a stat out that the spec still has (Fury: expertise). My pick: the guide's
-   number as written, with the maths' number in the line's tooltip and listed in `guides.json`
-   as a known difference, and stats a guide leaves out shown with the WoWSims cap and marked
-   "not in the guide".
-3. **The proposal's "tank" option** (expertise to 14% automatically in Defensive Stance with a
-   shield). With per-spec profiles the Protection profile already attacks from the front. My
-   pick: a per-profile "attacking from the front" setting, on for tank profiles, and no stance
-   detection.
-
-## Spec defaults (from Wowhead's Forever guides, read 2026-11-29)
+## Spec defaults (from Wowhead's Forever guides, read 2026-11-29; Fury corrected 2026-11-30)
 
 Every guide is at `https://www.wowhead.com/forever/guide/classes/<class>/<spec>/stat-priority-pve-<role>`.
 Most say their order is speculative (the beta was capped at level 30). Targets are vs a level 63
@@ -308,7 +301,7 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 | Profile | Guide's priority | Targets |
 |---|---|---|
 | Arms | Hit to 8 > Expertise to 6.5 > Crit > Str > Agi > Haste > Hit past 8 | hit 8, exp 6.5 |
-| Fury | Weapon skill to 305 > Hit to 9 > Crit > Str > Agi > Sta | skill 305, hit 9 (Q2) |
+| Fury | Weapon skill to 305 > Hit to 8 > Crit > Str > Agi > Sta | skill 305, hit 8 |
 | Protection (warrior), guide 2026-11-21, 1.60.1 | defensive / balanced / offensive lists; Defense 440 in the defensive list | def 440, hit 8, exp 6.5 / 14 |
 | Assassination | Hit to 8 > Exp to 6.5 > Skill to 308 > Hit to 17 (poisons) > Agi > Crit > Haste > Str > AP > Sta | hit 8 then 17, exp 6.5, skill 308 |
 | Combat | as Assassination | hit 8 then 17, exp 6.5, skill 308 |
@@ -340,6 +333,7 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 - Standard docs (2026-11-29).
 - The plan above, drafted from the owner's proposal and additions (2026-11-29).
+- Its questions settled by the owner (2026-11-30).
 
 ## Next
 
@@ -356,7 +350,7 @@ Once the owner agrees the plan, in commit-sized steps:
    profiles.
 5. **The other families:** ranged, spell, healing, tank lines; the in-game check of spell hit
    talents.
-6. **Settings:** the window (or panel, per question 1), Options → AddOns entry, minimap and
+6. **Settings:** the own window, the Options → AddOns entry, minimap and
    compartment.
 7. **Advanced mode:** the profile editor, resets, the `*` marker.
 8. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,

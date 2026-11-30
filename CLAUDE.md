@@ -12,13 +12,16 @@ and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
 **Nothing is built yet.** The plan is in ROADMAP.md (*The plan*), drafted
-2026-11-29 and waiting for the owner's go, with open questions at its end. Don't
-write code until the owner says so; discuss changes to the plan first.
+2026-11-29, its questions settled 2026-11-30, and waiting for the owner's go.
+Don't write code until the owner says so; discuss changes to the plan first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
 the APIs from Blizzard's Forever UI code (`github.com/Gethe/wow-ui-source`,
 branch `forever`, the `Camelot` folders). Check both before trusting a number or
-an API; never fill gaps from memory of original Classic.
+an API; never fill gaps from memory of original Classic. Guide numbers come from
+Wowhead's Forever pages only (`wowhead.com/forever/...`): never Classic, Era or SoD
+guides. Wowhead blocks direct reads and search summaries can blend in Classic
+pages, so cross-check every number with the WoWSims maths.
 
 ## Layout
 
