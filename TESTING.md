@@ -3,6 +3,22 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.5.0-dev, 2026-12-08: hover tooltips)
+
+1. Hover over Hit on the compact line: a tooltip with `Hit` and your value, then `vs 63 (boss)`,
+   `vs 62`, `vs 61`, `vs 60`, each with the target and what's missing (or `ok`), green, amber
+   or red; then the cap. The same for Exp, and Crit shows its cap at each level. Skill, AP and
+   Dmg show just the stat.
+2. With the tooltip open, clicks still go through: click the ground under the readout, and
+   right-drag the camera starting over it.
+3. Target a level 61 mob: its row says `vs 61 (target)`.
+4. `/lestats compact` for the block: each row has the same tooltip. The parts of the compact
+   line sit as they did, evenly spaced.
+5. In combat, hover a stat: the tooltip shows and follows the numbers (gain a buff); no Lua
+   errors, no hitch.
+6. `/lestats unlock`: the tooltips also say how to drag it, and dragging still works from
+   over a stat.
+
 ## To check (0.4.0-dev, 2026-12-08: the profiles)
 
 On your Protection warrior; the rest where you have the characters.

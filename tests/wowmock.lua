@@ -91,8 +91,13 @@ local function NewFrame(kind, name, parent)
 	function f:SetPoint(...) table.insert(self.points, { ... }) end
 	function f:ClearAllPoints() self.points = {} end
 	function f:GetPoint(i) local p = self.points[i or 1] or {} return p[1], p[2], p[3], p[4], p[5] end
-	function f:EnableMouse(v) self.mouse = v and true or false end
+	-- EnableMouse turns both on or off; a frame can also take the mouse's movement without its
+	-- clicks (clicks then go through to whatever is under it).
+	function f:EnableMouse(v) self.mouse, self.motion = v and true or false, v and true or false end
 	function f:IsMouseEnabled() return self.mouse end
+	function f:SetMouseClickEnabled(v) self.mouse = v and true or false end
+	function f:SetMouseMotionEnabled(v) self.motion = v and true or false end
+	function f:IsMouseMotionEnabled() return self.motion end
 	function f:StartMoving() self.dragging = true end
 	function f:StopMovingOrSizing() self.dragging = false end
 	function f:GetLeft() return M.left end
@@ -127,6 +132,16 @@ M.NewFrame = NewFrame
 function CreateFrame(kind, name, parent) return NewFrame(kind, name, parent) end
 UIParent = NewFrame("Frame", "UIParent")
 GameTooltip = NewFrame("GameTooltip", "GameTooltip")
+-- The tooltip keeps what it's given: WM.tip.owner, and WM.tip.lines = { { left, right, leftRGB, rightRGB } }.
+M.tip = { lines = {} }
+function GameTooltip:SetOwner(owner) M.tip = { owner = owner, lines = {}, shown = false } end
+function GameTooltip:AddLine(text, r, g, b) table.insert(M.tip.lines, { text, nil, { r, g, b } }) end
+function GameTooltip:AddDoubleLine(left, right, lr, lg, lb, rr, rg, rb)
+	table.insert(M.tip.lines, { left, right, { lr, lg, lb }, { rr, rg, rb } })
+end
+function GameTooltip:Show() M.tip.shown = true end
+function GameTooltip:Hide() M.tip.shown = false end
+function GameTooltip:IsOwned(f) return M.tip.owner == f and M.tip.shown end
 SlashCmdList = {}
 StaticPopupDialogs = {}
 function StaticPopup_Show(name) M.popup = name end

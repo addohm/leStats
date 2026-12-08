@@ -412,6 +412,17 @@ local function drawn()
 	end
 	return out
 end
+-- The compact line's shown parts: { text, color, hover } in order, and all their text.
+local function compact()
+	local out, all = {}, {}
+	for _, part in ipairs(R.parts) do
+		if part.text:IsShown() then
+			out[#out + 1] = { text = part.text:GetText(), color = hex(part.text.color), hover = part.hover }
+			all[#all + 1] = part.text:GetText()
+		end
+	end
+	return out, table.concat(all, "  ")
+end
 
 -- The warrior from above (2H sword, 300 skill), with 6.3% hit again.
 WM.class = "WARRIOR"
@@ -420,7 +431,7 @@ WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = {
 redraw()
 local f = R.frame
 check(f == leStatsFrame and f:IsShown(), "the readout shows for a warrior")
-check(R.compactText:IsShown() and not R.header:IsShown(), "compact by default")
+check(#compact() > 0 and not R.header:IsShown(), "compact by default")
 ns.db.compact = false
 redraw()
 check(R.header:GetText() == "vs Boss (63)" and R.profile:GetText() == "Arms", "header: " .. tostring(R.header:GetText()))
@@ -497,18 +508,23 @@ WM.RunTimers()
 -- Compact: one line, coloured parts; a non-boss target shows first.
 SlashCmdList.LESTATS("compact")
 WM.RunTimers()
-local text = R.compactText:GetText()
-check(R.compactText:IsShown() and not R.header:IsShown() and #drawn() == 0, "compact: one line only")
-check(text:find("|cffE05A5AHit 6.3|r", 1, true) and text:find("Crit 24.7/59.7", 1, true) and text:find("AP 1252", 1, true),
-	"compact parts: " .. text)
+local cparts, text = compact()
+check(#cparts == 6 and not R.header:IsShown() and #drawn() == 0, "compact: one line only")
+check(cparts[1].text == "Hit 6.3" and cparts[1].color == "E05A5A" and text:find("Crit 24.7/59.7", 1, true)
+	and text:find("AP 1252", 1, true), "compact parts: " .. text)
 check(not text:find("vs "), "no header against a boss")
+local px = {}
+for i, part in ipairs(R.parts) do px[i] = part.text.points[1][4] end
+check(px[1] == 6 and px[2] > px[1] + 6 * #"Hit 6.3" and px[3] > px[2], "the parts sit side by side, in whole units")
+check(R.frame.w == math.floor(R.frame.w) and R.frame.w > 6 * #text - 30, "the frame fits the line: " .. R.frame.w)
 WM.target = { level = 61, hostile = true }
 redraw()
-check(R.compactText:GetText():find("vs 61", 1, true), "compact names a non-boss target")
+cparts, text = compact()
+check(cparts[1].text == "vs 61" and cparts[1].color == "7A7A7A" and not cparts[1].hover:IsShown(), "compact names a non-boss target, dim, no tooltip")
 WM.target = nil
 SlashCmdList.LESTATS("compact")
 WM.RunTimers()
-check(not R.compactText:IsShown() and #drawn() == 6, "back to the block")
+check(#compact() == 0 and #drawn() == 6, "back to the block")
 
 -- Dots instead of coloured values; optional lines when turned on.
 ns.db.dots = true
@@ -521,6 +537,93 @@ redraw()
 d = drawn()
 check(#d == 7 and d[7].label == "Attack table", "the attack table when turned on")
 ns.db.show.table = false
+
+-- Tooltips: a region over each stat takes the mouse's movement but not its clicks; hovering shows
+-- the stat, how it stands against each level from a boss down to 60, and its detail.
+local tip = function() return WM.tip end
+local function enter(region)
+	region.scripts.OnEnter(region)
+	return WM.tip.lines
+end
+local hit = R.rows[1].hover
+check(hit:IsShown() and hit.motion and not hit.mouse, "a stat's region: movement yes, clicks no (they go through)")
+local t = enter(hit)
+check(tip().owner == hit and tip().shown, "hovering Hit shows its tooltip")
+check(t[1][1] == "Hit" and t[1][2] == "6.3%  -1.7" and hex(t[1][4]) == "E05A5A", "the stat and its value, coloured: " .. tostring(t[1][2]))
+check(#t == 6, "a boss down to 60, then the detail: " .. #t)
+check(t[2][1] == "vs 63 (boss)" and t[2][2] == "8.0  -1.7" and hex(t[2][4]) == "E05A5A", "vs 63: " .. t[2][2])
+check(t[3][1] == "vs 62" and t[3][2] == "6.0  ok" and hex(t[3][4]) == "5BD16B", "vs 62: " .. t[3][2])
+check(t[4][2] == "5.5  ok" and t[5][1] == "vs 60" and t[5][2] == "5.0  ok", "vs 61 and 60")
+check(t[6][1] == "cap 8.0%" and t[6][2] == nil, "then the detail")
+hit.scripts.OnLeave(hit)
+check(not tip().shown, "leaving hides it")
+t = enter(R.rows[2].hover)
+check(t[2][2] == "6.5  -3.4" and t[3][2] == "6.0  -2.9" and t[5][2] == "5.0  -1.9", "expertise per level: " .. t[2][2])
+-- 100 - glance - miss left - dodge left + suppression: 63: 59.7; 62: 100 - 30 - 0 - 2.9 + 2 = 69.1
+t = enter(R.rows[3].hover)
+check(t[2][2] == "cap 59.7" and t[3][2] == "cap 69.1" and hex(t[2][4]) == "5BD16B", "crit's cap per level: " .. t[2][2])
+t = enter(R.rows[4].hover)
+check(#t == 1 and t[1][1] == "Weapon skill", "weapon skill doesn't change with the level: just the stat")
+-- Too much crit is red at the levels where it's over the cap.
+WM.stats.crit = 65
+redraw()
+t = enter(R.rows[3].hover)
+check(hex(t[2][4]) == "E05A5A" and t[2][2] == "cap 59.7  5.3 over" and hex(t[3][4]) == "5BD16B", "over at 63, not at 62: " .. t[2][2])
+WM.stats.crit = 24.7
+redraw()
+-- A non-boss target is marked; the range is the player's.
+WM.target = { level = 61, hostile = true }
+redraw()
+t = enter(hit)
+check(t[4][1] == "vs 61 (target)", "the target's level is marked: " .. t[4][1])
+WM.target = nil
+ns.db.tooltipLowest = 62
+t = enter(hit)
+check(#t == 4 and t[3][1] == "vs 62", "the lowest level is the player's choice")
+ns.db.tooltipLowest = 70
+check(#enter(hit) == 3, "never above a boss")
+ns.db.tooltipLowest = 60
+-- An open tooltip follows the numbers.
+t = enter(hit)
+WM.stats.hitMod = 4.5
+redraw()
+check(tip().owner == hit and tip().shown and WM.tip.lines[1][2] == "7.5%  -0.5", "the open tooltip follows: " .. WM.tip.lines[1][2])
+WM.stats.hitMod = 3.3
+redraw()
+-- Stale values say so; unlocked, the tooltip says how to move it.
+WM.stats.crit = WM.SECRET
+redraw()
+check(enter(hit)[1][1] == "Hit (last seen)", "stale: (last seen)")
+WM.stats.crit = 24.7
+redraw()
+SlashCmdList.LESTATS("unlock")
+t = enter(hit)
+check(f:IsMouseEnabled() and t[#t][1]:find("Drag to move it"), "unlocked: dragging still works, and the tooltip says so")
+SlashCmdList.LESTATS("lock")
+check(not f:IsMouseEnabled(), "locked: the readout itself takes no mouse at all")
+-- Compact: each part has its own tooltip.
+SlashCmdList.LESTATS("compact")
+WM.RunTimers()
+local cp = compact()
+check(cp[1].hover:IsShown() and cp[1].hover.motion and not cp[1].hover.mouse, "compact parts have regions too")
+t = enter(cp[1].hover)
+check(t[1][1] == "Hit" and t[2][2] == "8.0  -1.7", "a compact part's tooltip")
+t = enter(cp[3].hover)
+check(t[1][1] == "Crit", "each part its own stat")
+SlashCmdList.LESTATS("compact")
+WM.RunTimers()
+-- Tooltips off: no regions, and an open tooltip closes.
+enter(hit)
+ns.db.tooltips = false
+redraw()
+check(not hit:IsShown() and not tip().shown, "tooltips off: no regions, the open one closes")
+ns.db.tooltips = true
+redraw()
+check(hit:IsShown(), "on again")
+-- Test mode's samples have tooltips too.
+SlashCmdList.LESTATS("test")
+check(enter(hit)[2][2] == "8.0  -1.7", "test mode's tooltips")
+SlashCmdList.LESTATS("test")
 
 -- Stats the game hides: the last values, dimmed, and the header says so.
 WM.stats.crit = WM.SECRET
@@ -552,6 +655,6 @@ check(ns.db.position == nil and WM.popup == "LESTATS_RESET", "reset moves it bac
 StaticPopupDialogs.LESTATS_RESET.OnAccept()
 check(ns.db == leStatsCharDB and ns.db.compact and ns.db.fontSize == 11 and ns.db.locked, "settings back to defaults")
 WM.RunTimers()
-check(R.compactText:IsShown() and R.compactText.font[2] == 11, "redrawn with the defaults")
+check(#compact() == 6 and R.parts[1].text.font[2] == 11, "redrawn with the defaults")
 
 WM.done = true

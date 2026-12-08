@@ -456,13 +456,17 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Step 5, the hover tooltips (2026-12-08, 0.5.0-dev): a region over each stat (a row of the
+  block, a part of the compact line, which is now one text per part) that takes the mouse's
+  movement but not its clicks; the tooltip shows the stat, its target against each level from 63
+  down to 60 (hit, expertise, crit's cap, the attack table), coloured, the target's level marked,
+  then the detail. It follows the numbers while open. Settings `tooltips` and `tooltipLowest`
+  (defaults until the settings window).
 
 ## Next
 
-In commit-sized steps (steps 1 to 4 are done):
+In commit-sized steps (steps 1 to 5 are done):
 
-5. **Hover tooltips:** each stat's tooltip, clicks still passing through; the per-level list
-   (63 down to 60) for the melee lines (see *Look and feel*).
 6. **The other families:** ranged, spell, healing, tank lines, each with its tooltip and
    per-level list; the in-game check of spell hit talents.
 7. **Settings:** the own window (with the tooltip options), the Options → AddOns entry, minimap

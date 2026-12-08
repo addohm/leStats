@@ -235,16 +235,19 @@ function MAKE.damage(s, e)
 	return Line("damage", "Damage", pct .. "%", pct > 100 and "good" or pct < 100 and "bad" or "none", Detail(e), pct .. "%")
 end
 
--- What's left of the boss's table for white swings.
-function MAKE.table(s, e)
-	local c = s.combat
+-- What's left of the target's table for white swings.
+local function TableText(s, c)
 	local parts = { ("Miss %.1f"):format(c.whiteMissLeft), ("Dodge %.1f"):format(c.dodgeLeft) }
 	if s.front then
 		parts[#parts + 1] = ("Parry %.1f"):format(c.parryLeft)
 		parts[#parts + 1] = ("Block %.1f"):format(c.block)
 	end
 	parts[#parts + 1] = ("Glance %.0f"):format(c.glance)
-	return Line("table", "Attack table", table.concat(parts, "  "), "none", Detail(e))
+	return table.concat(parts, "  ")
+end
+
+function MAKE.table(s, e)
+	return Line("table", "Attack table", TableText(s, s.combat), "none", Detail(e))
 end
 
 -- Whether a profile shows any melee line.
@@ -264,10 +267,71 @@ function Melee.Lines(s, profile)
 		if make then
 			local line = make(s, e)
 			line.optional = e.shown == false
+			line.entry = e
 			out[#out + 1] = line
 		end
 	end
 	return out
+end
+
+-- Tooltips -----------------------------------------------------------------------------------
+
+-- The melee picture against another level, from a snapshot: the same player and stats, the
+-- target's level changed (with the game's own glancing chance where it gives one).
+function Melee.AtLevel(s, level)
+	local skill = s.skill or 5 * s.playerLevel
+	local glance = ns.Num(ns.Try(GetGlancingBlowChance, skill, 5 * level))
+	return ns.Combat.Melee({ playerLevel = s.playerLevel, targetLevel = level, skill = skill, hit = s.hit,
+		expertise = s.expertise, crit = s.crit, dualWield = s.dualWield, front = s.front,
+		glance = glance and glance * 100 })
+end
+
+-- Per level, for the lines whose target moves with the target's level: the text and how the
+-- player stands. c is the picture against that level.
+local LEVEL = {}
+
+function LEVEL.hit(s, e, c)
+	local goal = Goal(e.target, c.hitCap, s.base.hitCap)
+	local short = goal - s.hit
+	return ("%.1f  %s"):format(goal, short > EPSILON and ("-%.1f"):format(short) or "ok"), Reach(s.hit, goal)
+end
+
+function LEVEL.expertise(s, e, c)
+	local goal = Goal(e.target, c.dodgeCap, s.base.dodgeCap)
+	local short = goal - s.expertise
+	return ("%.1f  %s"):format(goal, short > EPSILON and ("-%.1f"):format(short) or "ok"), Reach(s.expertise, goal)
+end
+
+function LEVEL.crit(s, e, c)
+	local over = s.crit - c.critCap
+	return ("cap %.1f%s"):format(c.critCap, over > EPSILON and ("  %.1f over"):format(over) or ""),
+		over > EPSILON and "bad" or "good"
+end
+
+function LEVEL.table(s, e, c)
+	return TableText(s, c), "none"
+end
+
+-- A line's rows for its tooltip, from a level 63 boss down to lowest: { level, label, text,
+-- status }; nil for lines that don't change with the level, or with no value to judge. Worked out
+-- when the player hovers, not on every update.
+function Melee.Levels(s, line, lowest)
+	local make = LEVEL[line.key]
+	if not make or (line.key ~= "table" and s[line.key] == nil) then return nil end
+	local boss = ns.Combat.BOSS_LEVEL
+	lowest = math.max(1, math.min(lowest or 60, boss))
+	local rows = {}
+	for level = boss, lowest, -1 do
+		local text, status = make(s, line.entry or {}, Melee.AtLevel(s, level))
+		local label = ("vs %d"):format(level)
+		if level == boss then
+			label = label .. " (boss)"
+		elseif level == s.targetLevel and not s.isBoss then
+			label = label .. " (target)"
+		end
+		rows[#rows + 1] = { level = level, label = label, text = text, status = status }
+	end
+	return rows
 end
 
 -- Updating -----------------------------------------------------------------------------------

@@ -2,7 +2,8 @@
 -- line per stat, label left and value right, each value coloured by how it stands (green at its
 -- target, amber close, red short, plain with no target). Or, in compact mode, one line.
 -- It fades out of the way out of combat with no hostile target, and lets clicks through unless
--- it's unlocked for dragging. It only redraws when ns.Soon runs an update.
+-- it's unlocked for dragging. Hovering a stat shows its tooltip (how it stands against each level
+-- from a boss down) while clicks still go through. It only redraws when ns.Soon runs an update.
 local _, ns = ...
 
 local R = {}
@@ -17,9 +18,12 @@ local PAD, GAP, MIN_WIDTH, DOT = 6, 12, 150, 6
 local CIRCLE = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local FADE_TIME = 0.2
 
-local frame, header, profile, compactText
-local rows = {}
+local frame, header, profile
+local rows = {}  -- the block: { label, value, dot, hover } per line
+local parts = {} -- the compact line: { text, hover } per part
 local texts = {} -- every font string, restyled when the font settings change
+local drawn      -- the snapshot on screen, for the tooltips
+local hovered    -- the stat region under the mouse
 R.test = false
 
 local function SetColor(fs, hex) fs:SetTextColor(Hex(hex)) end
@@ -46,16 +50,76 @@ local function NewText(justify)
 	return fs
 end
 
+-- Tooltips -------------------------------------------------------------------------------------
+
+-- A stat's tooltip: its value, then how it stands against each level from a boss down to the
+-- lowest the player chose (for stats whose target moves with the level), then the detail.
+local function ShowTooltip(region)
+	hovered = region
+	local l, s = region.line, drawn
+	if not l or not s then return end
+	GameTooltip:SetOwner(region, "ANCHOR_TOP")
+	local lr, lg, lb = Hex(COLORS.none)
+	local vr, vg, vb = Hex(COLORS[l.status])
+	GameTooltip:AddDoubleLine(l.label .. (s.stale and " (last seen)" or ""), l.text, lr, lg, lb, vr, vg, vb)
+	local ar, ag, ab = Hex(LABEL)
+	for _, row in ipairs(ns.Melee.Levels(s, l, ns.db.tooltipLowest) or {}) do
+		local r, g, b = Hex(COLORS[row.status])
+		GameTooltip:AddDoubleLine(row.label, row.text, ar, ag, ab, r, g, b)
+	end
+	if l.detail then GameTooltip:AddLine(l.detail, ar, ag, ab, true) end
+	if not ns.db.locked then GameTooltip:AddLine("Drag to move it. /lestats lock when it's where you want it.", 1, 1, 1, true) end
+	GameTooltip:Show()
+end
+
+local function HideTooltip(region)
+	if hovered == region then hovered = nil end
+	if GameTooltip:IsOwned(region) then GameTooltip:Hide() end
+end
+
+-- A region over one stat that shows its tooltip. It takes the mouse's movement but not its clicks,
+-- so clicks still go through to the world (as Blizzard's Cooldown Manager does for its tooltips).
+local function NewHover()
+	local h = CreateFrame("Frame", nil, frame)
+	h:SetMouseClickEnabled(false)
+	h:SetMouseMotionEnabled(true)
+	h:SetScript("OnEnter", ShowTooltip)
+	h:SetScript("OnLeave", HideTooltip)
+	h:Hide()
+	return h
+end
+
+-- Shows a stat's region (when tooltips are on) for a line, or hides it.
+local function SetHover(h, line)
+	h.line = line
+	local show = line ~= nil and ns.db.tooltips
+	if not show and hovered == h then HideTooltip(h) end
+	h:SetShown(show)
+end
+
 local function Row(i)
 	local row = rows[i]
 	if row then return row end
-	row = { label = NewText("LEFT"), value = NewText("RIGHT"), dot = frame:CreateTexture(nil, "OVERLAY") }
+	row = { label = NewText("LEFT"), value = NewText("RIGHT"), dot = frame:CreateTexture(nil, "OVERLAY"), hover = NewHover() }
 	SetColor(row.label, LABEL)
 	row.dot:SetTexture(CIRCLE)
 	row.dot:SetSize(DOT, DOT)
 	row.dot:SetPoint("RIGHT", row.value, "LEFT", -3, 0)
+	row.hover:SetPoint("TOPLEFT", row.label, "TOPLEFT", -PAD, 2)
+	row.hover:SetPoint("BOTTOMRIGHT", row.value, "BOTTOMRIGHT", PAD, -2)
 	rows[i] = row
 	return row
+end
+
+-- One part of the compact line, and the region over it.
+local function Part(i)
+	local part = parts[i]
+	if part then return part end
+	part = { text = NewText("LEFT"), hover = NewHover() }
+	part.hover:SetPoint("TOPLEFT", part.text, "TOPLEFT", -3, 3)
+	part.hover:SetPoint("BOTTOMRIGHT", part.text, "BOTTOMRIGHT", 3, -3)
+	parts[i] = part
+	return part
 end
 
 -- Position -------------------------------------------------------------------------------------
@@ -139,27 +203,47 @@ local function HideRows(from)
 		rows[i].label:Hide()
 		rows[i].value:Hide()
 		rows[i].dot:Hide()
+		SetHover(rows[i].hover, nil)
 	end
 end
 
+local function HideParts(from)
+	for i = from, #parts do
+		parts[i].text:Hide()
+		SetHover(parts[i].hover, nil)
+	end
+end
+
+-- One line of parts side by side, each its own text so each has its own tooltip: a non-boss
+-- target's level first, then each stat's few characters.
 local function DrawCompact(s, lines)
 	HideRows(1)
 	header:Hide()
 	profile:Hide()
-	local parts = {}
-	if not s.isBoss then parts[1] = ("|cff%svs %d|r"):format(DIM, s.targetLevel) end
-	for _, l in ipairs(lines) do
-		if l.short then parts[#parts + 1] = ("|cff%s%s|r"):format(COLORS[l.status], l.short) end
+	local gap = math.floor(ns.db.fontSize * 0.6 + 0.5)
+	local x, n = PAD, 0
+	local function Add(text, hex, line)
+		n = n + 1
+		local part = Part(n)
+		part.text:ClearAllPoints()
+		part.text:SetPoint("LEFT", frame, "LEFT", x, 0)
+		part.text:SetText(text)
+		SetColor(part.text, hex)
+		part.text:SetAlpha(s.stale and 0.6 or 1)
+		part.text:Show()
+		SetHover(part.hover, line)
+		x = x + math.floor((ns.Num(part.text:GetStringWidth()) or 40) + 0.5) + gap
 	end
-	compactText:SetText(table.concat(parts, "  "))
-	compactText:SetAlpha(s.stale and 0.6 or 1)
-	compactText:Show()
-	local width = (ns.Num(compactText:GetStringWidth()) or 200) + 2 * PAD
-	frame:SetSize(math.ceil(width), ns.db.fontSize + 2 * PAD)
+	if not s.isBoss then Add(("vs %d"):format(s.targetLevel), DIM) end
+	for _, l in ipairs(lines) do
+		if l.short then Add(l.short, COLORS[l.status], l) end
+	end
+	HideParts(n + 1)
+	frame:SetSize(math.max(2 * PAD, x - gap + PAD), ns.db.fontSize + 2 * PAD)
 end
 
 local function DrawBlock(s, lines, profileName)
-	compactText:Hide()
+	HideParts(1)
 	local rowHeight = ns.db.fontSize + 4
 	header:SetText(ns.Melee.Header(s) .. (s.stale and ("|cff%s (last seen)|r"):format(DIM) or ""))
 	profile:SetText(profileName or "")
@@ -186,6 +270,7 @@ local function DrawBlock(s, lines, profileName)
 		row.value:SetAlpha(s.stale and 0.6 or 1)
 		row.label:Show()
 		row.value:Show()
+		SetHover(row.hover, l)
 		local w = (ns.Num(row.label:GetStringWidth()) or 60) + GAP + (ns.Num(row.value:GetStringWidth()) or 60)
 			+ (ns.db.dots and (DOT + 3) or 0)
 		if w > width then width = w end
@@ -207,11 +292,15 @@ function R.Refresh()
 	if not lines then
 		targetAlpha = nil
 		fade:Stop()
+		if hovered then HideTooltip(hovered) end
 		frame:Hide()
 		return
 	end
 	lines = Visible(lines)
+	drawn = s
 	if ns.db.compact then DrawCompact(s, lines) else DrawBlock(s, lines, profileName) end
+	-- A tooltip open over a stat follows the new numbers.
+	if hovered and GameTooltip:IsOwned(hovered) then ShowTooltip(hovered) end
 	FadeTo(WantedAlpha(s.hostile))
 end
 
@@ -293,8 +382,6 @@ function R.Init()
 	profile:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -PAD)
 	SetColor(header, COLORS.none)
 	SetColor(profile, DIM)
-	compactText = NewText("LEFT")
-	compactText:SetPoint("LEFT", frame, "LEFT", PAD, 0)
 
 	fade = frame:CreateAnimationGroup()
 	fadeAnim = fade:CreateAnimation("Alpha")
@@ -302,11 +389,14 @@ function R.Init()
 	fade:SetToFinalAlpha(true)
 	fade:SetScript("OnFinished", function()
 		frame:SetAlpha(targetAlpha or 1)
-		if targetAlpha == 0 then frame:Hide() end
+		if targetAlpha == 0 then
+			if hovered then HideTooltip(hovered) end
+			frame:Hide()
+		end
 	end)
 	frame:SetAlpha(1)
 	-- For the tests and /lestats debugging: what's drawn.
-	R.frame, R.rows, R.header, R.profile, R.compactText = frame, rows, header, profile, compactText
+	R.frame, R.rows, R.parts, R.header, R.profile = frame, rows, parts, header, profile
 	R.Apply()
 end
 

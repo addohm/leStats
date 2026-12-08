@@ -24,6 +24,8 @@ local DEFAULTS = {
 	show = { table = false, critCap = false }, -- optional parts the player turned on: the attack table
 	                                           -- line, the crit cap beside crit
 	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
+	tooltips = true,     -- hovering a stat shows its tooltip (clicks still go through)
+	tooltipLowest = 60,  -- the tooltips list each level from 63 down to this one
 }
 ns.DEFAULTS = DEFAULTS
 

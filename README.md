@@ -44,6 +44,10 @@ Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
 The readout is full strength in combat or with a hostile target, and fades to 40%
 otherwise. Moving it and changing settings wait until combat ends.
 
+Hover over a stat for its tooltip: its target against each level from a level 63 boss down
+to 60, coloured by how you stand at each (capped against a 62 but not a boss, say), then the
+details. Clicks still go through the readout to the world.
+
 - `/lestats status`: what leStats sees: class and level, the profile (your points in each
   talent tree, its guide and priority), and for melee specs the lines vs a level 63 boss or
   your hostile target (hit, expertise, crit and its cap, weapon skill, attack power, damage,

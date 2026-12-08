@@ -15,9 +15,9 @@ and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
-steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout) and 4
-(profiles) are done: every spec has a profile picked from the talents, and the
-melee specs see their lines on screen. Discuss any change to the plan with the
+steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
+(profiles) and 5 (hover tooltips) are done: every spec has a profile picked from
+the talents, and the melee specs see their lines on screen, each with a tooltip. Discuss any change to the plan with the
 owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -57,10 +57,14 @@ pages, so cross-check every number with the WoWSims maths.
     makes the profile's melee lines in its order (`key`, `label`, `text`,
     `status`, `detail`, `optional`). A guide's target assumes a boss and skill at
     the level's maximum (`s.base`); it moves as far as the maths' cap does for the
-    real target and skill (`Goal`).
-  - `UI/Readout.lua`: the on-screen block (or one compact line): draws the
-    lines, fades, lock and drag, test mode. Redraws only on `ns.Soon`'s update;
-    fonts are restyled only in `Readout.Apply` (settings changes).
+    real target and skill (`Goal`). `Melee.Levels` gives a line's tooltip rows,
+    63 down to the player's lowest level.
+  - `UI/Readout.lua`: the on-screen block (or one compact line, one text per
+    part): draws the lines, fades, lock and drag, test mode, and the hover
+    tooltips (a region over each stat that takes mouse movement but not clicks;
+    per-level rows from `Melee.Levels`, worked out on hover). Redraws only on
+    `ns.Soon`'s update; fonts are restyled only in `Readout.Apply` (settings
+    changes).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).
