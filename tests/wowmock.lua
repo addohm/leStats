@@ -209,6 +209,7 @@ function UnitDamage() return 100, 150, 0, 0, 0, 0, M.stats.damage end
 function IsDualWielding() return M.stats.dualWield end
 function GetInventoryItemID(_, slot) return M.slots[slot] end
 function GetShapeshiftForm() return M.form end
+function GetShapeshiftFormID() return M.formID end
 function GetGlancingBlowChance() return M.glance end
 C_Item = {
 	GetItemInfoInstant = function(id)
@@ -217,6 +218,41 @@ C_Item = {
 	end,
 }
 C_SkillInfo = { GetSkillLineInfoByID = function(id) return M.skillLines[id] end }
+-- Talents, as Forever's talent frame reads them: one config with one tree, whose three groups are
+-- the class's trees. WM.talents: points spent in each, in the frame's order; WM.configID nil: the
+-- talents aren't loaded yet. The groups come back out of order: their orderIndex sorts them.
+M.talents = { 0, 0, 0 }
+M.treeNames = { "Arms", "Fury", "Protection" }
+M.configID = 7
+M.formID = nil -- GetShapeshiftFormID: nil with no form, 8 in Dire Bear Form
+local GROUPS = { 101, 102, 103 }
+C_ClassTalents = { GetActiveConfigID = function() return M.configID end }
+C_SpecializationInfo = {
+	GetActiveSpecGroup = function() return 1 end,
+	GetCombatConfigIDForSpecGroup = function() return M.configID end,
+}
+C_Traits = {
+	GetConfigInfo = function(id) if id == M.configID then return { ID = id, treeIDs = { 900 } } end end,
+	GetGroupDisplayInfoByTreeID = function(treeID)
+		if treeID ~= 900 then return {} end
+		local out = {}
+		for _, i in ipairs({ 3, 1, 2 }) do
+			out[#out + 1] = { groupID = GROUPS[i], treeID = 900, orderIndex = i - 1, displayName = M.treeNames[i], icon = 0 }
+		end
+		return out
+	end,
+	GetGroupCurrencyInfo = function(configID, ids)
+		local out = {}
+		for _, id in ipairs(ids) do
+			for i, g in ipairs(GROUPS) do
+				if g == id then
+					out[#out + 1] = { traitNodeGroupID = id, currencyInfos = { { traitCurrencyID = 1, quantity = 0, spent = M.talents[i] } } }
+				end
+			end
+		end
+		return out
+	end,
+}
 function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(_, key) return key == "Version" and M.version or nil end }
 

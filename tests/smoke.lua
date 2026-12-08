@@ -74,7 +74,7 @@ SlashCmdList.LESTATS("perf")
 check(WM.Printed("the slowest") and WM.Printed("worst .* ms, %d+ times"), "perf lists the slowest work")
 local timed = {}
 for _, t in ipairs(ns.Timings()) do timed[t.name] = t.n end
-check(timed.UNIT_STATS and timed.count and timed["melee lines"], "events and each update are timed")
+check(timed.UNIT_STATS and timed.count and timed["melee lines"] and timed.profile, "events and each update are timed")
 SlashCmdList.LESTATS("perf reset")
 WM.ClearPrinted()
 SlashCmdList.LESTATS("perf")
@@ -142,7 +142,10 @@ check(ns.Combat.TargetLevel(60, -1) == 63 and ns.Combat.TargetLevel(60, 70) == 6
 
 -- The melee lines ----------------------------------------------------------------------------------
 
+-- The class or talents changed under the test: work the profile out again, then the lines.
 local function lines()
+	ns.Profile.Invalidate()
+	ns.Profile.Update()
 	ns.Melee.Update()
 	local by = {}
 	for _, l in ipairs(ns.Melee.lines or {}) do by[l.key] = l end
@@ -150,6 +153,7 @@ local function lines()
 end
 
 -- A warrior with a two-handed sword at 300 skill, 6.3% hit, 3.1% expertise, 24.7% crit, no target.
+-- No talent points yet: the Arms profile (hit to 8, expertise to 6.5).
 WM.class, WM.level = "WARRIOR", 60
 WM.slots[16] = 1001
 WM.items[1001] = { 2, Enum.ItemWeaponSubclass.Sword2H }
@@ -189,17 +193,24 @@ l = lines()
 check(l.damage.status == "bad", "damage below 100% is red")
 WM.stats.crit, WM.stats.damage = 24.7, 1
 
--- Weapon skill above the maximum shows the modifier and lowers the hit cap.
+-- Weapon skill above the maximum shows the modifier and lowers the hit cap; the guide's 8% stays
+-- the target (its number as written), and the detail shows both.
 WM.skillLines[55].modifier = 5
 l = lines()
 check(l.skill.text == "300 (+5) / 300", "skill with a modifier: " .. l.skill.text)
-check(l.hit.status == "good" and l.hit.detail == "cap 6.0%", "305 skill: the hit cap is 6%: " .. l.hit.detail)
+check(l.hit.status == "good" and l.hit.detail == "guide 8.0%, cap 6.0%", "305 skill: the hit cap is 6%: " .. l.hit.detail)
+WM.stats.hitMod = 3.3
+l = lines()
+check(l.hit.status == "bad" and l.hit.text == "6.3%  -1.7", "305 skill: still short of the guide's 8: " .. l.hit.text)
+WM.stats.hitMod = 5.0
 WM.skillLines[55].modifier = 0
 
 -- Targets: a hostile level 61, a skull, a friendly one.
 WM.target = { level = 61, hostile = true }
 l, s = lines()
 check(ns.Melee.Header(s) == "vs 61" and l.hit.detail == "cap 5.5%", "a level 61 target: " .. ns.Melee.Header(s) .. ", " .. l.hit.detail)
+-- The guide's targets are against a boss: against a level 61 they drop as far as the caps do.
+check(l.expertise.text == "3.1 / 5.5", "expertise vs 61: " .. l.expertise.text)
 WM.target = { level = -1, hostile = true }
 l, s = lines()
 check(ns.Melee.Header(s) == "vs Boss (63)", "a skull is a boss")
@@ -222,16 +233,19 @@ WM.stats.crit, WM.stats.hitMod = 24.7, 5.0
 l, s = lines()
 check(not s.stale, "readable again: not stale")
 
--- A rogue with two daggers: the white-swing cap shows; skill from the dagger line.
+-- A rogue with two daggers (Assassination: weapon skill to 308): the white-swing cap shows, then the
+-- guide's note; skill from the dagger line.
 WM.class = "ROGUE"
+WM.treeNames = { "Assassination", "Combat", "Subtlety" }
 WM.items[1002] = { 2, Enum.ItemWeaponSubclass.Dagger }
 WM.slots[16] = 1002
 WM.skillLines[173] = { name = "Daggers", rank = 300, modifier = 0, maxRank = 300 }
 WM.stats.dualWield = true
 l = lines()
-check(l.hit.detail == "cap 8.0%, white swings 27.0%", "dual-wield: " .. l.hit.detail)
-check(l.skill.text == "300 / 300", "the dagger's skill line")
+check(l.hit.detail == "cap 8.0%, white swings 27.0%, then 17% for poisons, 27% for white swings", "dual-wield: " .. l.hit.detail)
+check(l.skill.text == "300 / 308" and l.skill.status == "bad", "the dagger's skill line, to the guide's 308: " .. l.skill.text)
 WM.stats.dualWield = false
+WM.treeNames = { "Arms", "Fury", "Protection" }
 
 -- Skill lines: empty hands are unarmed, a druid form is Feral Combat, a shield has none.
 WM.slots[16] = nil
@@ -243,25 +257,146 @@ WM.class, WM.form = "DRUID", 1
 check(ns.Melee.SkillLine(16) == 3014, "a druid in a form uses Feral Combat")
 WM.form = 0
 
--- Classes without the melee lines yet.
+-- Profiles without melee lines.
 WM.class = "MAGE"
-ns.Melee.Update()
-check(ns.Melee.lines == nil, "no melee lines for a mage yet")
-check(ns.Melee.Report()[1]:find("Warrior and Rogue for now"), "status says which classes have lines")
+lines()
+check(ns.Melee.lines == nil, "no melee lines for a mage")
+check(ns.Melee.Report()[1]:find("Arcane: no lines yet"), "status says the profile has no lines yet")
 
 -- /lestats status shows the lines.
 WM.class = "WARRIOR"
 WM.slots[16] = 1001
+ns.Profile.Invalidate()
 WM.ClearPrinted()
 SlashCmdList.LESTATS("status")
 check(WM.Printed("vs Boss %(63%)") and WM.Printed("Hit: 8.0%% %[ok%]") and WM.Printed("Crit: 24.7%% / cap"),
 	"status prints the melee lines")
+
+-- Profiles -----------------------------------------------------------------------------------------
+
+-- The guide data: nine classes of three trees, 28 profiles, every guide a Forever one.
+local G, count = ns.Guides, 0
+for class, c in pairs(G.classes) do
+	check(#c.trees == 3, class .. " has three trees")
+	for _, key in ipairs(ns.Profile.ForClass(class)) do
+		check(G.profiles[key] and G.profiles[key].class == class, class .. ": " .. key)
+		count = count + 1
+	end
+end
+check(count == 28, "28 profiles: " .. count)
+for key, p in pairs(G.profiles) do
+	check(p.guide.url:find("^https://www%.wowhead%.com/forever/"), key .. ": a Forever guide")
+end
+
+-- Which profile: the tree with the most points, in the talent frame's order (the game hands the
+-- trees back out of order), the first of equals, the first DPS profile with none spent.
+local function profile(talents)
+	WM.talents = talents
+	ns.Profile.Invalidate()
+	ns.Profile.Update()
+	return ns.Profile.key
+end
+WM.class = "WARRIOR"
+check(profile({ 0, 0, 0 }) == "warrior_arms", "no points: Arms")
+check(profile({ 31, 20, 0 }) == "warrior_arms", "31 in Arms: Arms")
+check(profile({ 20, 31, 0 }) == "warrior_fury", "31 in Fury: Fury")
+check(profile({ 5, 0, 31 }) == "warrior_protection", "31 in Protection: Protection")
+check(profile({ 10, 10, 0 }) == "warrior_arms", "equal points: the first")
+WM.configID = nil
+check(profile({ 0, 0, 31 }) == "warrior_arms", "talents not loaded yet: the first profile for now")
+WM.configID = 7
+ns.Soon()
+WM.RunTimers()
+check(ns.Profile.key == "warrior_protection", "asked again on the next update once they load")
+
+-- Worked out again after a talent change, not on every stat event.
+WM.talents = { 31, 0, 0 }
+WM.Fire("UNIT_STATS", "player")
+WM.RunTimers()
+check(ns.Profile.key == "warrior_protection", "a stat event doesn't re-read the talents")
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+check(ns.Profile.key == "warrior_arms", "a talent change does")
+WM.talents = { 0, 0, 31 }
+WM.Fire("ACTIVE_TALENT_GROUP_CHANGED")
+WM.RunTimers()
+check(ns.Profile.key == "warrior_protection", "so does a dual spec swap")
+
+-- Druids: Feral is cat, Bear form is bear whatever the tree.
+WM.class, WM.treeNames = "DRUID", { "Balance", "Feral Combat", "Restoration" }
+check(profile({ 0, 31, 20 }) == "druid_feral_cat", "a Feral druid: cat")
+WM.formID = 8
+check(profile({ 0, 31, 20 }) == "druid_feral_bear", "in Dire Bear Form: bear")
+WM.formID = 5
+check(profile({ 31, 0, 0 }) == "druid_feral_bear", "in Bear Form: bear")
+WM.formID = nil
+WM.Fire("UPDATE_SHAPESHIFT_FORM")
+WM.RunTimers()
+check(ns.Profile.key == "druid_balance", "out of the form: back to the talents' profile")
+
+-- Pinning a profile, and back to the talents.
+WM.ClearPrinted()
+SlashCmdList.LESTATS("profile feral")
+check(WM.Printed("no single profile matches 'feral'") and WM.Printed("Feral %(cat%), Feral %(bear%)"), "an unclear name lists the choices")
+SlashCmdList.LESTATS("profile feral bear")
+WM.RunTimers()
+check(ns.db.profile == "druid_feral_bear" and ns.Profile.key == "druid_feral_bear" and ns.Profile.pinned, "pinned: bear")
+WM.ClearPrinted()
+SlashCmdList.LESTATS("profile")
+check(WM.Printed("profile: Feral %(bear%) %(pinned"), "profile alone says which and why")
+SlashCmdList.LESTATS("profile auto")
+WM.RunTimers()
+check(ns.db.profile == nil and ns.Profile.key == "druid_balance" and not ns.Profile.pinned, "auto: the talents again")
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.ClearPrinted()
+SlashCmdList.LESTATS("profile restoration")
+check(ns.db.profile == nil and WM.Printed("when combat ends"), "pinning waits for the end of combat")
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+check(ns.Profile.key == "druid_restoration", "and happens then")
+SlashCmdList.LESTATS("profile auto")
+WM.RunTimers()
+-- A profile pinned for another class (a copied settings file) is ignored.
+ns.db.profile = "warrior_fury"
+check(profile({ 0, 0, 31 }) == "druid_restoration" and not ns.Profile.pinned, "another class's profile is ignored")
+ns.db.profile = nil
+
+-- Fury: weapon skill to 305 first; its guide gives expertise no number, so the cap, marked.
+WM.class, WM.treeNames = "WARRIOR", { "Arms", "Fury", "Protection" }
+WM.slots[16] = 1001
+WM.talents = { 17, 34, 0 }
+WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = { 1000, 300, -48 }, damage = 1, dualWield = false }
+ns.Profile.Invalidate()
+l = lines()
+check(ns.Melee.lines[1].key == "skill" and l.skill.text == "300 / 305" and l.skill.status == "bad", "Fury: skill first, to 305: " .. l.skill.text)
+check(l.expertise.text == "3.1 / 6.5" and l.expertise.detail:find("the guide gives no number"), "Fury's expertise: the cap, marked")
+WM.skillLines[55].modifier = 5
+l = lines()
+check(l.skill.text == "300 (+5) / 305" and l.skill.status == "good", "305 with a bonus: " .. l.skill.text)
+WM.skillLines[55].modifier = 0
+
+-- Protection: attacked from the front, so parries and blocks count.
+WM.talents = { 5, 0, 31 }
+l = lines()
+check(ns.Melee.snapshot.front and l.expertise.text == "3.1 / 6.5" and l.expertise.detail:find("parries at 14.0"),
+	"a tank's expertise: " .. l.expertise.detail)
+-- 100 - 40 - 1.7 - 3.4 - (14 - 3.1) - 5 + 4.8 = 43.8
+check(math.abs(ns.Melee.snapshot.combat.critCap - 43.8) < 1e-9, "the crit cap from the front: " .. ns.Melee.snapshot.combat.critCap)
+ns.db.show.table = true
+check(lines().table.text == "Miss 1.7  Dodge 3.4  Parry 10.9  Block 5.0  Glance 40", "the attack table from the front")
+ns.db.show.table = false
+WM.ClearPrinted()
+SlashCmdList.LESTATS("status")
+check(WM.Printed("Profile: Protection %(from the talents: Arms 5, Fury 0, Protection 31%)"), "status says which profile and why")
+check(WM.Printed("Guide: .*read 20%d%d%-%d%d%-%d%d"), "and its guide")
+WM.talents = { 0, 0, 0 }
 
 -- The readout --------------------------------------------------------------------------------------
 
 local R = ns.Readout
 local function hex(color) return ("%02X%02X%02X"):format(color[1] * 255 + 0.5, color[2] * 255 + 0.5, color[3] * 255 + 0.5) end
 local function redraw()
+	ns.Profile.Invalidate()
 	ns.Soon()
 	WM.RunTimers()
 end
@@ -287,7 +422,7 @@ check(f == leStatsFrame and f:IsShown(), "the readout shows for a warrior")
 check(R.compactText:IsShown() and not R.header:IsShown(), "compact by default")
 ns.db.compact = false
 redraw()
-check(R.header:GetText() == "vs Boss (63)" and R.profile:GetText() == "Warrior", "header: " .. tostring(R.header:GetText()))
+check(R.header:GetText() == "vs Boss (63)" and R.profile:GetText() == "Arms", "header: " .. tostring(R.header:GetText()))
 local d = drawn()
 check(#d == 6, "six lines; the attack table is off by default: " .. #d)
 check(d[1].label == "Hit" and d[1].value == "6.3%  -1.7" and d[1].color == "E05A5A", "hit short is red: " .. d[1].color)

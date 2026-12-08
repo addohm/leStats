@@ -185,6 +185,10 @@ or crit suppression). All in percent. From `sim/core/target.go:534-594`,
 - Status colours, muted: green `#5BD16B` at the target, amber `#E6B84D` within 1% of it (the band
   is an option), red `#E05A5A` short of it, neutral `#D8D8D8` for lines with no target.
 - *Don't go over* targets (the crit cap) are green under and red over.
+- A guide's target is set against a level 63 boss. Against a lower-level hostile target it drops
+  as far as the maths' cap does there: 8% hit is 5.5% against a level 61, and 6.5% expertise is
+  5.5%. Lines the guide gives no number (Fury's expertise) use the maths' cap and say "the guide
+  gives no number".
 - Option: a 6 px status dot before the value instead of colouring the text.
 - Where a value can't be read yet (no weapon, form change mid-way), the line shows `–`.
 
@@ -296,6 +300,72 @@ Damage                   100%
   puts the guide value back.
 - No Lua errors in instances, in combat, or with secret values.
 
+## Spec defaults (from Wowhead's Forever guides, read again 2026-12-08)
+
+The data is `tools/guides.json` (each guide's URL, title, author's last update, patch and the
+date read); this table is a summary of it. Every guide is at
+`https://www.wowhead.com/forever/guide/classes/<class>/<spec>/stat-priority-pve-<role>`, and all
+say patch 1.60.1. Wowhead draws the guide text by script, so the pages' headers were read directly
+and their lists through search summaries, each checked against the WoWSims Forever maths. Several
+say their order is speculative (the beta was capped at level 30). Targets are vs a level 63 boss.
+
+Where a guide and the maths disagree (2026-12-08):
+
+- **Fury** now says "hit until 9%" while its own text says 305 weapon skill lowers the cap from 8%
+  to 6%. 9% is the Classic figure: the owner ruled 8% on 2026-11-30, and it stays.
+- **Rogues** keep hit at 8% at 308 skill (where specials need 5.7%): the hit past it still helps
+  white swings and poisons, as their notes say.
+- **Frost** says "hit until 11-12% (you'll get 5-6 from talents)": 17% in all, as the other
+  casters.
+- **Balance** still says "16% chance to miss" next to its 17% cap; 17% is right (no 1% floor in
+  Forever).
+- **Feral cat** labels 6.5% "reduced dodge/parry": it removes dodges only, which is all a cat
+  meets from behind.
+
+| Profile | Guide's priority | Targets |
+|---|---|---|
+| Arms | Hit until 8% > Expertise until 6.5% > Crit > Strength > Agility > Haste > Hit after 8% | hit 8, exp 6.5 |
+| Fury | Weapon skill until 305 > Hit until 9% (8% kept: 9% is the Classic figure, the owner 2026-11-30) > Expertise > Crit > Strength > Agility > Stamina | skill 305, hit 8 |
+| Protection (warrior) | Defensive: Stamina > Defense until 440 > Armor > Agility > Defense after 440 > Parry > Dodge > Block value > Expertise 6.5% > Block chance > AP/Strength > Hit 8% > Crit > Expertise 14% > Haste; balanced: Expertise 6.5% > Stamina > Hit 8% > Expertise 14% > Crit > ...; offensive: Expertise 6.5% > Hit 8% > Expertise 14% > Crit > AP/Strength > ... | def 440, exp 6.5, hit 8 |
+| Assassination | Hit until 8% (abilities) > Expertise to 6.5% > Weapon skill to 308 > Hit to 17% (poisons) > Agility > Crit > Haste > Strength > Attack power > Stamina | hit 8, exp 6.5, skill 308 |
+| Combat | Hit until 8% (abilities) > Expertise to 6.5% > Weapon skill to 308 > Hit to 17% (poisons) > Agility > Crit > Haste > Strength > Attack power > Stamina | hit 8, exp 6.5, skill 308 |
+| Subtlety | Hit until 8% (abilities) > Expertise to 6.5% > Weapon skill to 308 > Hit to 17% (poisons) > Agility > Crit > Haste > Strength > Attack power > Stamina | hit 8, exp 6.5, skill 308 |
+| Beast Mastery | Hit until 8% > Crit > Haste > Agility > Intellect > Ranged attack power > Spirit > Stamina | ranged hit 8 |
+| Marksmanship | Hit until 8% > Crit > Haste > Agility > Intellect > Ranged attack power > Spirit > Stamina | ranged hit 8 |
+| Survival | Hit 8% > Crit > Haste > Agility > Intellect > Strength > Attack power > Spirit > Stamina | ranged hit 8 |
+| Arcane | Hit until 17% > Spell damage > Crit > Haste > Spell penetration > Intellect > Spirit > Stamina | spell hit 17 |
+| Fire | Hit until 17% > Spell damage (incl. fire) > Crit > Haste > Spell penetration > Intellect > Spirit > Stamina | spell hit 17 |
+| Frost | Hit until 11-12% (you'll get 5-6 from talents) > Crit > Spell damage (frost and arcane) > Intellect > Spirit > Stamina | spell hit 17 |
+| Affliction | Spell power (or shadow damage) > Crit > Hit > Haste > Intellect > Spell penetration > Spirit | spell hit 17 |
+| Demonology | Spell power (or fire/shadow damage) > Hit > Crit > Haste > Spell penetration > Intellect > Spirit | spell hit 17 |
+| Destruction | Spell power (or fire damage) > Hit > Crit > Haste > Spell penetration > Intellect > Spirit | spell hit 17 |
+| Discipline | Healing > Intellect > Spirit > Crit > Spell damage > Stamina | none |
+| Holy (priest) | Healing > Intellect > MP5 > Spirit > Crit > Stamina | none |
+| Shadow | Hit until 17% > Crit > Shadow damage > Intellect > Spirit > Stamina | spell hit 17 |
+| Balance | Spell penetration > Hit until 17% > Crit > Haste > Spell damage > Arcane/Nature damage > Intellect > Spirit > Stamina | spell hit 17 |
+| Feral (cat) | Crit > Hit (8% cap) > Reduced dodge/parry (6.5% cap) > Haste > Weapon DPS > Agility = Strength > Attack power > Intellect > Spirit > Stamina | hit 8, exp 6.5 |
+| Feral (bear) | Defensive: Stamina > Defense to 440 > Armor > Agility > Avoidance; offensive: Expertise (6.5% soft cap, 14% hard cap) > Hit to 8% > Crit > Haste > Weapon DPS > Strength > Agility > Feral Combat skill | def 440, exp 6.5, hit 8 |
+| Restoration (druid) | Healing > Crit > Haste > Spirit > Intellect > MP5 > Stamina | none |
+| Elemental | Haste > Hit until 17% > Crit > Spell penetration > Spell damage > Nature/Fire damage > Intellect > Spirit > Stamina | spell hit 17 |
+| Enhancement | Hit to at least 8% > Expertise to 6.5% > Crit > Haste > Intellect > Strength > Spell damage > Spell penetration > Agility > Attack power > Spirit > Stamina | hit 8, exp 6.5 |
+| Restoration (shaman) | Healing > Crit > Haste > Intellect > Spirit > MP5 > Stamina | none |
+| Holy (paladin) | Healing > Intellect > Crit > Spirit = MP5 | none |
+| Protection (paladin) | Defensive: Stamina > Defense until 440 > Armor > Agility > Block chance > Defense after 440 > Spell power > Parry > Dodge > Strength > Hit 8% > Expertise 6.5% > Crit > Hit 17% (spells) > Expertise 14% > Haste > Intellect; balanced: Stamina > Spell power > Hit 8% > Defense until 440 > ...; offensive: Spell power > Hit 8% > Expertise 6.5% > Crit > ... | def 440, hit 8, exp 6.5 |
+| Retribution | Hit > Expertise > Crit > Haste > Weapon skill > Weapon DPS > Strength > Spell damage > Agility > Intellect > Attack power > Spell penetration > Stamina | hit 8, exp 6.5 |
+
+## Done means
+
+- On a level 60 Warrior with no target, the block reads `vs Boss (63)`, and hit, expertise and
+  the crit cap match the WoWSims Forever character sheet for the same gear within 0.1%.
+- Each role checked once in game: a melee DPS, a hunter, a caster, a healer, a tank (Defense and
+  avoidance against the character sheet).
+- The right profile is picked after a respec, a dual-spec swap and a druid form change.
+- Swapping a weapon, gaining a buff or targeting a lower-level mob updates within a frame,
+  without a hitch.
+- Advanced mode: a tuned target survives `/reload` and logout, shows its `*`, and each reset
+  puts the guide value back.
+- No Lua errors in instances, in combat, or with secret values.
+
 ## Spec defaults (from Wowhead's Forever guides, read 2026-11-29; Fury corrected 2026-11-30)
 
 Every guide is at `https://www.wowhead.com/forever/guide/classes/<class>/<spec>/stat-priority-pve-<role>`.
@@ -352,13 +422,17 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   combat with no hostile target), lock and drag (click-through when locked, whole-unit position,
   nothing moves in combat), test mode, stale values dimmed with "(last seen)"; commands `lock`,
   `unlock`, `compact`, `test`, `reset` (asks before resetting settings).
+- Steps 1 to 3 tried in game by the owner (2026-12-08): as expected.
+- Step 4, the profiles (2026-12-08, 0.4.0-dev): `tools/guides.json` (every class's trees in the
+  talent frame's order, every spec's guide, priority, lines and targets), `tools/gen_data.py`
+  (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
+  with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
+  the profile: its order and targets, tanks from the front.
 
 ## Next
 
-In commit-sized steps (steps 1 to 3 are done):
+In commit-sized steps (steps 1 to 4 are done):
 
-4. **Profiles:** spec detection, `tools/guides.json` + `gen_data.py` + `Data/Guides.lua` for all
-   profiles.
 5. **The other families:** ranged, spell, healing, tank lines; the in-game check of spell hit
    talents.
 6. **Settings:** the own window, the Options → AddOns entry, minimap and

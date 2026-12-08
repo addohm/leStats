@@ -1,16 +1,14 @@
 -- leStats: the melee lines. Reads the player's melee stats the way Forever's character sheet does
 -- (Blizzard_UIPanels_Game/Camelot/PaperDollFrameStats.lua), runs them through Combat.Melee against
 -- the target, and turns them into lines: a label, the value as the readout shows it, and how it
--- stands (good, near, bad, or none for lines with no target).
+-- stands (good, near, bad, or none for lines with no target). The profile (Profiles.lua) says
+-- which lines show, in what order, and the guide's targets.
 -- Every value is checked for secrecy first. While the game keeps stats secret, the last readable
 -- value of each stays in use and the snapshot is marked stale.
 local _, ns = ...
 
 local Melee = {}
 ns.Melee = Melee
-
--- The classes the melee lines are for until per-spec profiles arrive: the WeakAura's.
-local CLASSES = { WARRIOR = true, ROGUE = true }
 
 -- Weapon type -> weapon skill line, as Forever's character sheet maps them
 -- (PaperDollFrame_GetEquippedWeaponSkillID). Built from the game's own enum, by name.
@@ -85,8 +83,9 @@ local function Target(playerLevel)
 	return effective, isBoss, hostile
 end
 
--- A snapshot of everything the melee lines need, read now.
-function Melee.Read()
+-- A snapshot of everything the melee lines need, read now, for a profile (tanks are attacked from
+-- the front).
+function Melee.Read(profile)
 	stale = false
 	local s = {}
 	s.playerLevel = Keep("level", ns.Try(UnitLevel, "player")) or 60
@@ -100,7 +99,7 @@ function Melee.Read()
 	local _, _, _, _, _, _, percent = ns.Try(UnitDamage, "player")
 	s.damage = Keep("damage", percent)
 	s.dualWield = Yes(ns.Try(IsDualWielding))
-	s.front = false -- tank profiles turn this on (step 4)
+	s.front = profile ~= nil and profile.role == "tank"
 
 	local line = Melee.SkillLine(rawget(_G, "INVSLOT_MAINHAND") or 16)
 	local info = line and ns.Try(C_SkillInfo.GetSkillLineInfoByID, line)
@@ -119,6 +118,9 @@ function Melee.Read()
 		expertise = s.expertise, crit = s.crit, dualWield = s.dualWield, front = s.front,
 		glance = glance and glance * 100,
 	})
+	-- The caps against a boss too: the guides' targets are set against one.
+	s.boss = s.isBoss and s.combat or ns.Combat.Melee({ playerLevel = s.playerLevel,
+		targetLevel = ns.Combat.BOSS_LEVEL, skill = skill, dualWield = s.dualWield, front = s.front })
 	s.stale = stale
 	return s
 end
@@ -137,117 +139,166 @@ end
 
 local function Pct(v) return ("%.1f%%"):format(v) end
 
+-- A guide's target is set against a level 63 boss. Against a lower target it drops as far as the
+-- cap does there: 8% hit against a boss is 5.5% against a level 61. With no guide target, the cap.
+local function Goal(target, here, boss)
+	if not target then return here end
+	return math.max(0, target - (boss - here))
+end
+
+-- The detail text: the parts given, then the profile's note.
+local function Detail(entry, ...)
+	local parts = {}
+	for i = 1, select("#", ...) do
+		local part = select(i, ...)
+		if part then parts[#parts + 1] = part end
+	end
+	if entry.note then parts[#parts + 1] = entry.note end
+	return #parts > 0 and table.concat(parts, ", ") or nil
+end
+
 -- The header: what the numbers are measured against.
 function Melee.Header(s)
 	if s.isBoss then return ("vs Boss (%d)"):format(s.targetLevel) end
 	return ("vs %d"):format(s.targetLevel)
 end
 
--- The lines for a snapshot, in order. Each: key, label, text (the value as the readout shows it),
--- short (the compact readout's few characters), status ("good", "near", "bad" or "none"), detail
--- (more words, for chat and tooltips), and optional (shown only when the player turns it on).
+-- Each melee line, made from a snapshot and the profile's entry for it ({ key, target, note }).
+-- A line: key, label, text (the value as the readout shows it), short (the compact readout's few
+-- characters), status ("good", "near", "bad" or "none"), detail (more words, for chat and
+-- tooltips), optional (shown only when the player turns it on).
 local SHORT = { hit = "Hit", expertise = "Exp", crit = "Crit", skill = "Skill", ap = "AP", damage = "Dmg" }
-function Melee.Lines(s)
-	local c, out = s.combat, {}
-	local function Add(key, label, text, status, detail, optional, short)
-		out[#out + 1] = { key = key, label = label, text = text or "-", status = text and status or "none",
-			detail = detail, optional = optional,
-			short = SHORT[key] and (SHORT[key] .. " " .. (text and short or "-")) or nil }
-	end
+local function Line(key, label, text, status, detail, short)
+	return { key = key, label = label, text = text or "-", status = text and status or "none", detail = detail,
+		short = SHORT[key] and (SHORT[key] .. " " .. (text and short or "-")) or nil }
+end
 
-	-- Hit: what's still needed for specials not to miss; white swings' cap too when dual-wielding.
-	if s.hit then
-		local short = c.hitCap - s.hit
-		local text = Pct(s.hit) .. (short > EPSILON and ("  -%.1f"):format(short) or "")
-		local detail = ("cap %.1f%%"):format(c.hitCap)
-		if s.dualWield then detail = detail .. (", white swings %.1f%%"):format(c.whiteCap) end
-		Add("hit", "Hit", text, Reach(s.hit, c.hitCap), detail, nil, ("%.1f"):format(s.hit))
-	else
-		Add("hit", "Hit")
-	end
+local MAKE = {}
 
-	-- Expertise: to the dodge cap, and the parry cap from the front.
-	if s.expertise then
-		local cap = s.front and c.parryCap or c.dodgeCap
-		Add("expertise", "Expertise", ("%.1f / %.1f"):format(s.expertise, cap), Reach(s.expertise, cap),
-			s.front and ("dodges gone at %.1f, parries at %.1f"):format(c.dodgeCap, c.parryCap)
-				or ("dodges gone at %.1f"):format(c.dodgeCap), nil, ("%.1f"):format(s.expertise))
-	else
-		Add("expertise", "Expertise")
-	end
+-- Hit: what's still needed for specials not to miss; white swings' cap too when dual-wielding.
+function MAKE.hit(s, e)
+	if not s.hit then return Line("hit", "Hit") end
+	local c = s.combat
+	local goal = Goal(e.target, c.hitCap, s.boss.hitCap)
+	local short = goal - s.hit
+	local text = Pct(s.hit) .. (short > EPSILON and ("  -%.1f"):format(short) or "")
+	local cap = math.abs(goal - c.hitCap) > EPSILON and ("guide %.1f%%, cap %.1f%%"):format(goal, c.hitCap)
+		or ("cap %.1f%%"):format(c.hitCap)
+	return Line("hit", "Hit", text, Reach(s.hit, goal),
+		Detail(e, cap, s.dualWield and ("white swings %.1f%%"):format(c.whiteCap), not e.target and "the guide gives no number"),
+		("%.1f"):format(s.hit))
+end
 
-	-- Crit against the cap: over it is wasted.
-	-- The cap itself shows only when the player turns it on; the colour says it either way.
-	if s.crit then
-		local showCap = ns.db and ns.db.show and ns.db.show.critCap
-		Add("crit", "Crit", showCap and ("%s / cap %.1f"):format(Pct(s.crit), c.critCap) or Pct(s.crit),
-			s.crit <= c.critCap + EPSILON and "good" or "bad",
-			c.critHeadroom >= 0 and ("%.1f below the cap"):format(c.critHeadroom)
-				or ("%.1f over the cap: wasted"):format(-c.critHeadroom), nil,
-			showCap and ("%.1f/%.1f"):format(s.crit, c.critCap) or ("%.1f"):format(s.crit))
-	else
-		Add("crit", "Crit")
-	end
+-- Expertise: to the guide's target (the dodge cap); from the front, parries go at the parry cap.
+function MAKE.expertise(s, e)
+	if not s.expertise then return Line("expertise", "Expertise") end
+	local c = s.combat
+	local goal = Goal(e.target, c.dodgeCap, s.boss.dodgeCap)
+	return Line("expertise", "Expertise", ("%.1f / %.1f"):format(s.expertise, goal), Reach(s.expertise, goal),
+		Detail(e, ("dodges gone at %.1f"):format(c.dodgeCap), s.front and ("parries at %.1f"):format(c.parryCap),
+			not e.target and "the guide gives no number"),
+		("%.1f"):format(s.expertise))
+end
 
-	-- Weapon skill: rank (+modifier) / the level's maximum.
-	if s.skill then
-		local text = s.skillMod ~= 0 and ("%d (%+d) / %d"):format(s.skillRank, s.skillMod, s.skillMax)
-			or ("%d / %d"):format(s.skillRank, s.skillMax)
-		Add("skill", "Weapon skill", text, s.skill >= s.skillMax and "good" or "bad", nil, nil, tostring(s.skill))
-	else
-		Add("skill", "Weapon skill")
-	end
+-- Crit against the cap: over it is wasted.
+-- The cap itself shows only when the player turns it on; the colour says it either way.
+function MAKE.crit(s, e)
+	if not s.crit then return Line("crit", "Crit") end
+	local c = s.combat
+	local showCap = ns.db and ns.db.show and ns.db.show.critCap
+	return Line("crit", "Crit", showCap and ("%s / cap %.1f"):format(Pct(s.crit), c.critCap) or Pct(s.crit),
+		s.crit <= c.critCap + EPSILON and "good" or "bad",
+		Detail(e, c.critHeadroom >= 0 and ("%.1f below the cap"):format(c.critHeadroom)
+			or ("%.1f over the cap: wasted"):format(-c.critHeadroom)),
+		showCap and ("%.1f/%.1f"):format(s.crit, c.critCap) or ("%.1f"):format(s.crit))
+end
 
-	Add("ap", "Attack power", s.ap and ("%d"):format(s.ap), "none", nil, nil, s.ap and ("%d"):format(s.ap))
+-- Weapon skill: rank (+modifier) / the guide's target, else the level's maximum.
+function MAKE.skill(s, e)
+	if not s.skill then return Line("skill", "Weapon skill") end
+	local goal = e.target or s.skillMax
+	local text = s.skillMod ~= 0 and ("%d (%+d) / %d"):format(s.skillRank, s.skillMod, goal)
+		or ("%d / %d"):format(s.skillRank, goal)
+	return Line("skill", "Weapon skill", text, s.skill >= goal and "good" or "bad",
+		Detail(e, e.target and ("the maximum at your level is %d"):format(s.skillMax)), tostring(s.skill))
+end
 
-	-- Damage modifier: white at 100, green above, red below.
-	if s.damage then
-		local pct = math.floor(s.damage * 100 + 0.5)
-		Add("damage", "Damage", pct .. "%", pct > 100 and "good" or pct < 100 and "bad" or "none", nil, nil, pct .. "%")
-	else
-		Add("damage", "Damage")
-	end
+function MAKE.ap(s, e)
+	return Line("ap", "Attack power", s.ap and ("%d"):format(s.ap), "none", Detail(e), s.ap and ("%d"):format(s.ap))
+end
 
-	-- What's left of the boss's table for white swings (off unless turned on).
+-- Damage modifier: white at 100, green above, red below.
+function MAKE.damage(s, e)
+	if not s.damage then return Line("damage", "Damage") end
+	local pct = math.floor(s.damage * 100 + 0.5)
+	return Line("damage", "Damage", pct .. "%", pct > 100 and "good" or pct < 100 and "bad" or "none", Detail(e), pct .. "%")
+end
+
+-- What's left of the boss's table for white swings.
+function MAKE.table(s, e)
+	local c = s.combat
 	local parts = { ("Miss %.1f"):format(c.whiteMissLeft), ("Dodge %.1f"):format(c.dodgeLeft) }
 	if s.front then
 		parts[#parts + 1] = ("Parry %.1f"):format(c.parryLeft)
 		parts[#parts + 1] = ("Block %.1f"):format(c.block)
 	end
 	parts[#parts + 1] = ("Glance %.0f"):format(c.glance)
-	Add("table", "Attack table", table.concat(parts, "  "), "none", nil, true)
+	return Line("table", "Attack table", table.concat(parts, "  "), "none", Detail(e))
+end
+
+-- Whether a profile shows any melee line.
+function Melee.For(profile)
+	for _, e in ipairs(profile and profile.lines or {}) do
+		if MAKE[e.key] then return true end
+	end
+	return false
+end
+
+-- The profile's melee lines for a snapshot, in the profile's order. Its lines from other families
+-- are left out here.
+function Melee.Lines(s, profile)
+	local out = {}
+	for _, e in ipairs(profile.lines) do
+		local make = MAKE[e.key]
+		if make then
+			local line = make(s, e)
+			line.optional = e.shown == false
+			out[#out + 1] = line
+		end
+	end
 	return out
 end
 
 -- Updating -----------------------------------------------------------------------------------
 
-function Melee.Applies()
-	local _, class = UnitClass("player")
-	return CLASSES[class] == true
-end
-
--- The latest snapshot and lines (nil for classes the melee lines aren't for yet).
+-- The latest snapshot and lines (nil when the profile has no melee lines).
 function Melee.Update()
-	if not Melee.Applies() then
+	local profile = ns.Profile.data
+	if not Melee.For(profile) then
 		Melee.snapshot, Melee.lines = nil, nil
 		return
 	end
-	Melee.snapshot = Melee.Read()
-	Melee.lines = Melee.Lines(Melee.snapshot)
+	Melee.snapshot = Melee.Read(profile)
+	Melee.lines = Melee.Lines(Melee.snapshot, profile)
 end
 ns.OnUpdate("melee lines", Melee.Update)
 
 -- The lines as chat text, for /lestats status.
 local WORDS = { good = "ok", near = "close", bad = "short", none = "" }
 function Melee.Report()
+	ns.Profile.Update()
 	Melee.Update()
-	if not Melee.lines then return { "Melee lines: Warrior and Rogue for now; other specs come with the profiles." } end
+	if not Melee.lines then
+		local p = ns.Profile.data
+		return { p and (p.name .. ": no lines yet; ranged, spell, healing and tank lines come next.")
+			or "No lines for this class." }
+	end
 	local s = Melee.snapshot
 	local out = { Melee.Header(s) .. (s.stale and " (the game is hiding stats: last readable values)" or "") }
 	for _, l in ipairs(Melee.lines) do
 		local status = l.key == "crit" and l.status == "bad" and "over" or WORDS[l.status]
-		out[#out + 1] = ("  %s: %s%s%s"):format(l.label, l.text, status ~= "" and (" [" .. status .. "]") or "",
-			l.detail and (" - " .. l.detail) or "")
+		out[#out + 1] = ("  %s: %s%s%s%s"):format(l.label, l.text, status ~= "" and (" [" .. status .. "]") or "",
+			l.detail and (" - " .. l.detail) or "", l.optional and " (off unless turned on)" or "")
 	end
 	return out
 end

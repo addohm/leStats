@@ -23,6 +23,7 @@ local DEFAULTS = {
 	fadeHide = false,    -- hide it then instead
 	show = { table = false, critCap = false }, -- optional parts the player turned on: the attack table
 	                                           -- line, the crit cap beside crit
+	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
 }
 ns.DEFAULTS = DEFAULTS
 
@@ -123,6 +124,13 @@ local EVENTS = {
 	"ACTIVE_TALENT_GROUP_CHANGED",
 }
 
+-- Events after which the profile is worked out again: talents, dual spec, druid forms.
+local PROFILE_EVENTS = {
+	TRAIT_CONFIG_UPDATED = true, ACTIVE_COMBAT_CONFIG_CHANGED = true, PLAYER_TALENT_UPDATE = true,
+	CHARACTER_POINTS_CHANGED = true, ACTIVE_TALENT_GROUP_CHANGED = true, UPDATE_SHAPESHIFT_FORM = true,
+	PLAYER_ENTERING_WORLD = true,
+}
+
 -- Events the client refused to register (none expected: each is in Forever's API documentation),
 -- listed by /lestats status rather than stopping the addon.
 ns.missingEvents = {}
@@ -167,6 +175,7 @@ function OnEvent(event, arg)
 		for _, fn in ipairs(list) do fn() end
 		ns.Soon()
 	else
+		if PROFILE_EVENTS[event] then ns.Profile.Invalidate() end
 		ns.Soon()
 	end
 end
@@ -179,6 +188,7 @@ local function Help()
 	ns.Print("/lestats unlock - drag the readout where you want it; /lestats lock when done")
 	ns.Print("/lestats compact - switch between one line and the full block")
 	ns.Print("/lestats test - sample values on the readout, to place and judge it (again: off)")
+	ns.Print("/lestats profile - which spec's profile is in use; /lestats profile <name> pins one, auto follows the talents")
 	ns.Print("/lestats reset - put the readout back in its place, and choose whether to reset the settings")
 	ns.Print("/lestats status - what leStats sees")
 	ns.Print("/lestats perf - what leStats' work has cost since login (or /lestats perf reset)")
@@ -193,6 +203,7 @@ StaticPopupDialogs.LESTATS_RESET = {
 		ns.AfterCombat("leStats will reset its settings", function()
 			leStatsCharDB = CopyDefaults({}, DEFAULTS)
 			ns.db = leStatsCharDB
+			ns.Profile.Invalidate()
 			ns.Readout.Apply()
 			ns.Print("settings reset.")
 		end)
@@ -214,12 +225,42 @@ local function Status()
 	ns.Print(ns.Version(true))
 	local _, class = UnitClass("player")
 	ns.Print("Class: " .. tostring(class) .. ", level " .. tostring(ns.Num(UnitLevel("player")) or "?"))
-	for i, line in ipairs(ns.Melee.Report()) do
-		if i == 1 then ns.Print(line) else print(line) end
+	for _, report in ipairs({ ns.Profile.Report(), ns.Melee.Report() }) do
+		for i, line in ipairs(report) do
+			if i == 1 then ns.Print(line) else print(line) end
+		end
 	end
 	if #ns.missingEvents > 0 then
 		ns.Print("Events the client refused: " .. table.concat(ns.missingEvents, ", "))
 	end
+end
+
+-- /lestats profile [name | auto]: which profile is in use, or pin one.
+local function ProfileCommand(rest)
+	if rest == "" then
+		ns.Profile.Update()
+		local names = {}
+		for _, key in ipairs(ns.Profile.ForClass(select(2, UnitClass("player")))) do
+			names[#names + 1] = ns.Guides.profiles[key].name
+		end
+		local p = ns.Profile.data
+		ns.Print(p and ("profile: %s%s. Pin another with /lestats profile <name>: %s."):format(p.name,
+			ns.Profile.pinned and " (pinned; /lestats profile auto follows the talents)" or " (from the talents)",
+			table.concat(names, ", ")) or "no profiles for this class.")
+		return
+	end
+	ns.AfterCombat("leStats will change the profile", function()
+		local key, names = ns.Profile.Pin(rest)
+		if key == "auto" then
+			ns.Print("the profile follows the talents again.")
+		elseif key then
+			ns.Print("profile pinned: " .. ns.Guides.profiles[key].name .. ".")
+		else
+			ns.Print(("no single profile matches '%s'. This class has: %s."):format(rest, table.concat(names, ", ")))
+			return
+		end
+		ns.Soon()
+	end)
 end
 
 -- /lestats perf: each kind of work, slowest first: how many times, the worst and the average.
@@ -259,6 +300,8 @@ SlashCmdList.LESTATS = function(msg)
 			ns.Readout.Apply()
 			ns.Print(ns.db.compact and "compact: one line." or "the full block.")
 		end)
+	elseif cmd == "profile" then
+		ProfileCommand(rest)
 	elseif cmd == "test" then
 		ns.Readout.SetTest(not ns.Readout.test)
 		ns.Print(ns.Readout.test and "sample values on the readout; /lestats test again to end." or "sample values off.")

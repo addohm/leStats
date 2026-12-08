@@ -9,9 +9,12 @@ boss or your target, and coloured so you can see at a glance what's capped and
 what isn't. The targets come from each spec's Wowhead Forever guide; advanced
 mode lets you tune them and reset them.
 
-**Early days:** Warriors and Rogues get the melee readout (hit, expertise, crit and
-its cap, weapon skill, attack power, damage); the other classes and specs come with
-the profiles. The design is in
+**Early days:** every spec has a profile, picked from your talents, with its
+guide's lines, order and targets. The melee specs (Warriors, Rogues, Feral cat
+and bear, Enhancement, Retribution, Protection paladins) see their readout: hit,
+expertise, crit and its cap, weapon skill, attack power, damage. Tanks are
+measured from the front, where the boss also parries and blocks. Hunters,
+casters and healers get their lines next. The design is in
 [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
@@ -31,15 +34,20 @@ Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
   (locked, clicks go through it)
 - `/lestats compact`: switch between one line (the default) and the full block
 - `/lestats test`: sample values on the readout, to place and judge it
+- `/lestats profile`: which spec's profile is in use and why;
+  `/lestats profile fury` (any of your class's specs) pins one,
+  `/lestats profile auto` follows your talents again. A druid in Bear form uses
+  Feral (bear)
 - `/lestats reset`: the readout back in its place, then a question whether to reset
   every setting
 
 The readout is full strength in combat or with a hostile target, and fades to 40%
 otherwise. Moving it and changing settings wait until combat ends.
 
-- `/lestats status`: what leStats sees: class and level, and for Warriors and Rogues the melee
-  lines vs a level 63 boss or your hostile target (hit, expertise, crit and its cap, weapon
-  skill, attack power, damage, what's left of the boss's attack table)
+- `/lestats status`: what leStats sees: class and level, the profile (your points in each
+  talent tree, its guide and priority), and for melee specs the lines vs a level 63 boss or
+  your hostile target (hit, expertise, crit and its cap, weapon skill, attack power, damage,
+  what's left of the boss's attack table)
 - `/lestats perf`: what its work has cost since login; `/lestats perf reset` clears it
 
 Planned: `/lestats` opens the settings window. See ROADMAP.md for the full plan.

@@ -15,9 +15,10 @@ and reset them. It started as a rebuild of the owner's "Physical DPS Stats"
 WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
-steps under *Next*. Steps 1 (skeleton), 2 (melee maths) and 3 (the readout) are
-done: Warriors and Rogues see the melee lines on screen. Discuss any
-change to the plan with the owner first.
+steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout) and 4
+(profiles) are done: every spec has a profile picked from the talents, and the
+melee specs see their lines on screen. Discuss any change to the plan with the
+owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
 the APIs from Blizzard's Forever UI code (`github.com/Gethe/wow-ui-source`,
@@ -43,23 +44,36 @@ pages, so cross-check every number with the WoWSims maths.
   - `Combat.lua`: the attack-table maths, pure functions (no game calls), the
     WoWSims Forever formulas: `Combat.Hand`, `Combat.Melee` (caps, what's left,
     the crit cap). Tested against WoWSims' own expected values.
+  - `Data/Guides.lua`: generated from `tools/guides.json`, never edited by hand:
+    per class its three trees' profiles in the talent frame's order; per
+    profile its guide, priority and lines (`key`, `target` vs a level 63 boss,
+    `shown`, `note`).
+  - `Profiles.lua`: which profile applies (`ns.Profile.key`, `.data`): the tree
+    with the most points (C_Traits, as Forever's talent frame), Bear form,
+    or one pinned with `/lestats profile` (`ns.db.profile`). Worked out again
+    only after talent, dual spec and form events (`Invalidate`).
   - `Melee.lua`: reads the melee stats as Forever's character sheet does, keeps
     the last readable value of each while the game hides them (`stale`), and
-    makes the lines (`key`, `label`, `text`, `status`, `detail`, `optional`).
-    Warrior and Rogue only until the profiles (step 4).
+    makes the profile's melee lines in its order (`key`, `label`, `text`,
+    `status`, `detail`, `optional`). A guide's target is against a boss; against
+    a lower target it drops as far as the maths' cap does (`Goal`).
   - `UI/Readout.lua`: the on-screen block (or one compact line): draws the
     lines, fades, lock and drag, test mode. Redraws only on `ns.Soon`'s update;
     fonts are restyled only in `Readout.Apply` (settings changes).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).
+- `tools/guides.json`: every class's trees and every spec's profile, from the
+  Wowhead Forever guides (URL, title, dates, priority, lines and targets).
+  `tools/gen_data.py` checks it (Forever URLs only, known lines) and writes
+  `Data/Guides.lua`; the tests fail if the two differ.
 - `tools/install_forever.cmd`: the owner runs it on the PC (CRLF, see DEPLOY.md).
 - `TESTING.md`: the in-game checklist for the current build.
 - The standard docs: README, CHANGELOG, DEPLOY, SECURITY, ROADMAP, this file.
 
-Still to come (ROADMAP *Next*): more feature files and `UI/` pages, generated
-`Data/Guides.lua`, `tools/` (`guides.json`, `gen_data.py`, `update_data.cmd/.py`,
-`make_release.py`), `release/`, `art/`, LISTING.md. Add them here as they appear.
+Still to come (ROADMAP *Next*): more feature files and `UI/` pages, `tools/`
+(`update_data.cmd/.py`, `make_release.py`), `release/`, `art/`, LISTING.md. Add
+them here as they appear.
 
 ## Workflow
 
@@ -103,6 +117,7 @@ one):
   plain `D8D8D8` (UI/Readout.lua).
 - Check every stat value with `issecretvalue` before maths; events, not timers.
 - Guide data is generated from `tools/guides.json`; never edit `Data/Guides.lua`.
+  After changing `guides.json`, run `python3 tools/gen_data.py` and commit both.
 
 ## Don't
 

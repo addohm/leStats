@@ -112,8 +112,8 @@ end
 
 -- Drawing ------------------------------------------------------------------------------------
 
--- Sample lines for test mode, and for placing the readout on a class without lines yet: a warrior
--- with 6.3% hit, 3.1% expertise and 24.7% crit against a boss.
+-- Sample lines for test mode, and for placing the readout on a class without lines yet: an Arms
+-- warrior with 6.3% hit, 3.1% expertise and 24.7% crit against a boss.
 local function Sample()
 	local s = {
 		playerLevel = 60, targetLevel = 63, isBoss = true, hit = 6.3, crit = 24.7, expertise = 3.1,
@@ -121,7 +121,8 @@ local function Sample()
 	}
 	s.combat = ns.Combat.Melee({ playerLevel = 60, targetLevel = 63, skill = 300, hit = s.hit,
 		expertise = s.expertise, crit = s.crit })
-	return s, ns.Melee.Lines(s)
+	s.boss = s.combat
+	return s, ns.Melee.Lines(s, ns.Guides.profiles.warrior_arms)
 end
 
 -- The lines to draw, after the player's choices (optional ones only when turned on).
@@ -193,16 +194,12 @@ local function DrawBlock(s, lines, profileName)
 	frame:SetSize(math.ceil(math.max(MIN_WIDTH, width + 2 * PAD)), (#lines + 1) * rowHeight + 2 * PAD - 4)
 end
 
--- Redraws from the latest melee lines. Hidden when there's nothing to show (a class without
--- lines yet), unless it's being placed or tested.
+-- Redraws from the latest melee lines, with the profile's name. Hidden when there's nothing to show
+-- (a profile without lines yet), unless it's being placed or tested.
 function R.Refresh()
 	if not frame then return end
-	local s, lines, profileName = ns.Melee.snapshot, ns.Melee.lines, nil
-	if s and lines then
-		-- Until the per-spec profiles: the class's name.
-		local className = ns.Try(UnitClass, "player")
-		profileName = ns.IsSecret(className) and "" or className
-	end
+	local s, lines = ns.Melee.snapshot, ns.Melee.lines
+	local profileName = ns.Profile.data and ns.Profile.data.name
 	if R.test or (not lines and not ns.db.locked) then
 		s, lines = Sample()
 		profileName = "Test"
