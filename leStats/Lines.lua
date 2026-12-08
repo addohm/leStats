@@ -43,10 +43,11 @@ end
 Lines.EPSILON = 0.005
 
 -- How a value stands against a target it should reach: good at it, near within the amber band
--- (1%, or the line's own band), bad below.
-function Lines.Reach(value, target, near)
+-- (the player's, 1% by default; per is the line's units in 1%: 25 Defense points), bad below.
+function Lines.Reach(value, target, per)
 	if value + Lines.EPSILON >= target then return "good" end
-	if value + (near or 1) >= target then return "near" end
+	local band = (ns.db and ns.db.amber or 1) * (per or 1)
+	if band > 0 and value + band >= target then return "near" end
 	return "bad"
 end
 
@@ -185,12 +186,30 @@ function Lines.Header(s)
 	return ("vs %d"):format(s.targetLevel)
 end
 
+-- Whether a line shows: one that's on by default unless the player hid it, one that's off by
+-- default (optional) only when the player turned it on (ns.db.show[key]).
+function Lines.Shown(line)
+	local choice = ns.db and ns.db.show and ns.db.show[line.key]
+	if line.optional then return choice == true end
+	return choice ~= false
+end
+
+function Lines.SetShown(line, on)
+	if line.optional then
+		ns.db.show[line.key] = on and true or nil
+	elseif on then
+		ns.db.show[line.key] = nil
+	else
+		ns.db.show[line.key] = false
+	end
+end
+
 -- Updating ------------------------------------------------------------------------------------
 
--- The latest snapshot and lines (nil when the profile has no line leStats can make).
+-- The latest snapshot and lines (nil when leStats is off or the profile has no line it can make).
 function Lines.Update()
 	local profile = ns.Profile.data
-	if not Lines.For(profile) then
+	if not ns.Enabled() or not Lines.For(profile) then
 		Lines.snapshot, Lines.lines = nil, nil
 		return
 	end
@@ -206,14 +225,15 @@ function Lines.Report()
 	Lines.Update()
 	if not Lines.lines then
 		local p = ns.Profile.data
-		return { p and (p.name .. ": no lines yet.") or "No lines for this class." }
+		return { not ns.Enabled() and "leStats is off for this character: /lestats on."
+			or (p and (p.name .. ": no lines yet.") or "No lines for this class.") }
 	end
 	local s = Lines.snapshot
 	local out = { Lines.Header(s) .. (s.stale and " (the game is hiding stats: last readable values)" or "") }
 	for _, l in ipairs(Lines.lines) do
 		local status = l.over and l.status == "bad" and "over" or WORDS[l.status]
 		out[#out + 1] = ("  %s: %s%s%s%s"):format(l.label, l.text, status ~= "" and (" [" .. status .. "]") or "",
-			l.detail and (" - " .. l.detail) or "", l.optional and " (off unless turned on)" or "")
+			l.detail and (" - " .. l.detail) or "", Lines.Shown(l) and "" or " (not shown)")
 	end
 	return out
 end

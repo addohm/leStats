@@ -189,11 +189,11 @@ local function Sample()
 	return s, ns.Lines.Make(s, ns.Guides.profiles.warrior_arms)
 end
 
--- The lines to draw, after the player's choices (optional ones only when turned on).
+-- The lines to draw, after the player's choices (Lines.Shown).
 local function Visible(lines)
 	local out = {}
 	for _, l in ipairs(lines) do
-		if not l.optional or ns.db.show[l.key] then out[#out + 1] = l end
+		if ns.Lines.Shown(l) then out[#out + 1] = l end
 	end
 	return out
 end
@@ -279,13 +279,13 @@ local function DrawBlock(s, lines, profileName)
 	frame:SetSize(math.ceil(math.max(MIN_WIDTH, width + 2 * PAD)), (#lines + 1) * rowHeight + 2 * PAD - 4)
 end
 
--- Redraws from the latest melee lines, with the profile's name. Hidden when there's nothing to show
--- (a profile without lines yet), unless it's being placed or tested.
+-- Redraws from the latest lines, with the profile's name. Hidden when there's nothing to show
+-- (leStats off, a class without a profile), unless it's being placed or tested.
 function R.Refresh()
 	if not frame then return end
 	local s, lines = ns.Lines.snapshot, ns.Lines.lines
 	local profileName = ns.Profile.data and ns.Profile.data.name
-	if R.test or (not lines and not ns.db.locked) then
+	if R.test or (not lines and not ns.db.locked and ns.Enabled()) then
 		s, lines = Sample()
 		profileName = "Test"
 	end

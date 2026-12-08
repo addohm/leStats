@@ -104,6 +104,13 @@ local function NewFrame(kind, name, parent)
 	function f:GetLeft() return M.left end
 	function f:GetTop() return M.top end
 	function f:SetShown(v) if v then self:Show() else self:Hide() end end
+	-- Check buttons and buttons keep what they're given.
+	function f:SetChecked(v) self.checked = v and true or false end
+	function f:GetChecked() return self.checked end
+	function f:SetText(t) self.text = t end
+	function f:GetText() return self.text end
+	function f:GetParent() return self.parent end
+	function f:SetParent(p) self.parent = p end
 	function f:CreateFontString() return Region("FontString") end
 	function f:CreateTexture() return Region("Texture") end
 	function f:CreateAnimationGroup() return AnimationGroup() end
@@ -132,6 +139,24 @@ M.NewFrame = NewFrame
 
 function CreateFrame(kind, name, parent) return NewFrame(kind, name, parent) end
 UIParent = NewFrame("Frame", "UIParent")
+-- What the options window and the minimap button use.
+Minimap = NewFrame("Frame", "Minimap")
+Minimap:SetSize(140, 140)
+SettingsPanel = NewFrame("Frame", "SettingsPanel")
+GameMenuFrame = NewFrame("Frame", "GameMenuFrame")
+UISpecialFrames = {}
+tinsert = table.insert
+function GetCursorPosition() return 0, 0 end
+function GetMinimapShape() return "ROUND" end
+function HideUIPanel(f) f:Hide() end
+function GameTooltip_Hide() GameTooltip:Hide() end
+RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
+C_ClassColor = { GetClassColor = function(class) return RAID_CLASS_COLORS[class] end }
+-- The Options > AddOns list: WM.settingsPanel is the panel leStats registers.
+Settings = {
+	RegisterCanvasLayoutCategory = function(panel, name) M.settingsPanel = panel return { name = name } end,
+	RegisterAddOnCategory = function(category) M.settingsCategory = category end,
+}
 GameTooltip = NewFrame("GameTooltip", "GameTooltip")
 -- The tooltip keeps what it's given: WM.tip.owner, and WM.tip.lines = { { left, right, leftRGB, rightRGB } }.
 M.tip = { lines = {} }

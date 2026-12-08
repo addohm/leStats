@@ -121,6 +121,13 @@ function Profile.Pin(name)
 	return found[1]
 end
 
+-- Pins a profile by key, or "auto" (or nil) for the talents' choice (the options window).
+function Profile.PinKey(key)
+	local p = key and ns.Guides.profiles[key]
+	ns.db.profile = p and key or nil
+	Profile.Invalidate()
+end
+
 -- For /lestats status: which profile, and why.
 function Profile.Report()
 	Profile.Update()

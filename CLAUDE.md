@@ -16,9 +16,9 @@ WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
-(profiles), 5 (hover tooltips) and 6 (the other families) are done: every spec
-has a profile picked from the talents and sees its lines on screen, each with a
-tooltip. Discuss any change to the plan with the
+(profiles), 5 (hover tooltips), 6 (the other families) and 7 (the options window)
+are done: every spec has a profile picked from the talents and sees its lines on
+screen, each with a tooltip, and the options have their own window. Discuss any change to the plan with the
 owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -39,7 +39,8 @@ pages, so cross-check every number with the WoWSims maths.
   - `Core.lua`: settings (`ns.DEFAULTS`, `Migrate`), events gathered into one
     update on the next frame (`ns.OnUpdate`, `ns.Soon`), combat state
     (`ns.InCombat`, `ns.AfterCombat` for what must wait until combat ends),
-    slash commands.
+    `ns.Set` (a setting's change: after combat, then `ns.Refresh` applies it
+    everywhere), `ns.Enabled`, `ns.ICON`, slash commands.
   - `Util.lua`: `ns.Try`, secret values (`ns.IsSecret`, `ns.Num`), timing for
     `/lestats perf` (`ns.Timed`).
   - `Combat.lua`: the attack-table maths, pure functions (no game calls), the
@@ -75,6 +76,11 @@ pages, so cross-check every number with the WoWSims maths.
     per-level rows from `Lines.Levels`, worked out on hover). Redraws only on
     `ns.Soon`'s update; fonts are restyled only in `Readout.Apply` (settings
     changes).
+  - The options window, in the house style (as Lecdm's): `UI/Theme.lua` (gold
+    or class colour), `UI/Widgets.lua` (option rows and `UI.Stack`),
+    `UI/Window.lua` (tabs, Defaults, resize, the Options → AddOns entry),
+    `UI/Pages.lua` (General, Readout, Lines), `UI/Minimap.lua` (the minimap
+    button and the addon compartment).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).
@@ -127,7 +133,8 @@ one):
 - Names: `leStats` folder and title, `leStatsCharDB` (per character), `/lestats`,
   `leStats-<version>.zip`, tags `v<version>`.
 - Version alone in any UI; the build number only in chat.
-- Moving the readout or changing a setting goes through `ns.AfterCombat`.
+- Moving the readout goes through `ns.AfterCombat`; changing a setting through
+  `ns.Set` (which waits the same way, then applies it everywhere).
 - Status colours are muted: green `5BD16B`, amber `E6B84D`, red `E05A5A`,
   plain `D8D8D8` (UI/Readout.lua).
 - Check every stat value with `issecretvalue` before maths; events, not timers.

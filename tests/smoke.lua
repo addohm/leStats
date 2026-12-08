@@ -58,9 +58,10 @@ check(ns.Num(5.5) == 5.5 and ns.Num("5") == nil and ns.Num(nil) == nil, "plain n
 WM.ClearPrinted()
 SlashCmdList.LESTATS("help")
 check(WM.Printed("build abc1234") and WM.Printed("/lestats status"), "help shows the build and the commands")
-WM.ClearPrinted()
 SlashCmdList.LESTATS("")
-check(WM.Printed("/lestats help"), "/lestats alone shows the commands for now")
+check(ns.Window.IsShown(), "/lestats alone opens the options window")
+SlashCmdList.LESTATS("")
+check(not ns.Window.IsShown(), "and again closes it")
 WM.ClearPrinted()
 SlashCmdList.LESTATS("status")
 check(WM.Printed("Class: WARRIOR, level 60"), "status shows the class and level")
@@ -777,5 +778,171 @@ StaticPopupDialogs.LESTATS_RESET.OnAccept()
 check(ns.db == leStatsCharDB and ns.db.compact and ns.db.fontSize == 11 and ns.db.locked, "settings back to defaults")
 WM.RunTimers()
 check(#compact() == 6 and R.parts[1].text.font[2] == 11, "redrawn with the defaults")
+
+-- The options window ----------------------------------------------------------------------------
+
+local W = ns.Window
+-- A row of the tab shown, by the start of its label.
+local function row(label)
+	for _, r in ipairs(W.CurrentPanel().stack.rows) do
+		local text = r.label and r.label:GetText()
+		if text and text:sub(1, #label) == label then return r end
+	end
+	error("no row '" .. label .. "'", 2)
+end
+local function click(b) b.scripts.OnClick(b, "LeftButton") end
+local function tick(r)
+	r.check:SetChecked(not r.check:GetChecked())
+	click(r.check)
+	WM.RunTimers()
+end
+
+-- At login: the minimap button and the Options > AddOns entry (version, no build).
+check(leStatsMinimapButton and leStatsMinimapButton:IsShown(), "the minimap button")
+check(WM.settingsPanel and WM.settingsPanel.name == "leStats" and WM.settingsPanel.title:GetText() == "leStats " .. ns.Version()
+	and not WM.settingsPanel.title:GetText():find("build"), "the Options > AddOns entry, version only")
+click(WM.settingsPanel.open)
+check(W.IsShown(), "its button opens the window")
+W.Hide()
+
+-- Every tab builds; /lestats <tab> opens one.
+SlashCmdList.LESTATS("readout")
+check(W.IsShown() and ns.db.window.tab == "readout", "/lestats readout opens that tab")
+for _, id in ipairs(W.PageIds()) do
+	W.Select(id)
+	check(W.CurrentPanel().built, "tab " .. id .. " builds")
+end
+
+-- General: turning leStats off for this character.
+W.Select("general")
+local enable = row("Enable leStats")
+check(enable.check:GetChecked(), "on by default")
+tick(enable)
+redraw()
+check(ns.db.enabled == false and not f:IsShown() and ns.Lines.lines == nil, "off: no readout, no lines")
+WM.ClearPrinted()
+SlashCmdList.LESTATS("status")
+check(WM.Printed("off for this character"), "status says it's off")
+SlashCmdList.LESTATS("on")
+WM.RunTimers()
+check(ns.db.enabled and f:IsShown(), "/lestats on: back")
+-- In combat a change waits.
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.ClearPrinted()
+tick(row("Show the minimap button"))
+check(not ns.db.minimap.hide and WM.Printed("when combat ends"), "a change in combat waits")
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+check(ns.db.minimap.hide and not leStatsMinimapButton:IsShown(), "and happens when it ends")
+SlashCmdList.LESTATS("minimap")
+WM.RunTimers()
+check(not ns.db.minimap.hide and leStatsMinimapButton:IsShown(), "/lestats minimap shows it again")
+tick(row("Use my class colour"))
+check(ns.db.classColour, "class colour")
+WM.Fire("PLAYER_REGEN_DISABLED")
+W.RunDefaults()
+check(ns.db.classColour, "Defaults wait for the end of combat too")
+WM.Fire("PLAYER_REGEN_ENABLED")
+check(not ns.db.classColour and ns.db.enabled, "General's Defaults")
+
+-- Readout: each control changes the setting and the readout.
+W.Select("readout")
+tick(row("One line"))
+check(not ns.db.compact and R.header:IsShown(), "the block")
+click(row("Scale").next)
+WM.RunTimers()
+check(ns.db.scale == 1.1 and f.scale == 1.1, "scale up a step: " .. ns.db.scale)
+local fade = row("With no hostile target")
+click(fade.prev)
+WM.RunTimers()
+check(ns.db.fadeAlpha == 0.2 and not ns.db.fadeHide, "fade to 20%")
+click(fade.prev)
+WM.RunTimers()
+check(ns.db.fadeHide, "then hidden")
+-- The amber band: off, 0.5% short of a target is red.
+WM.stats.hitMod = 4.5
+click(row("Amber when close").prev)
+WM.RunTimers()
+check(ns.db.amber == 0.5 and drawn()[1].color == "E6B84D", "within 0.5%: amber")
+click(row("Amber when close").prev)
+WM.RunTimers()
+check(ns.db.amber == 0 and drawn()[1].color == "E05A5A", "off: red")
+WM.stats.hitMod = 3.3
+local lock = row("Move the readout")
+click(lock.button)
+WM.RunTimers()
+check(not ns.db.locked and lock.button:GetText() == "Lock", "unlock from the window")
+click(lock.button)
+check(ns.db.locked, "and lock")
+W.RunDefaults()
+WM.RunTimers()
+check(ns.db.compact and ns.db.scale == 1 and ns.db.amber == 1 and not ns.db.fadeHide and ns.db.fadeAlpha == 0.4, "Readout's Defaults")
+
+-- Lines: the profile picker and a show box per line.
+W.Select("lines")
+check(row("Profile").box:GetText() == "From your talents", "the talents' choice by default")
+click(row("Profile").next)
+WM.RunTimers()
+check(ns.db.profile == "warrior_arms" and ns.Profile.pinned, "pin Arms")
+click(row("Profile").next)
+WM.RunTimers()
+check(ns.db.profile == "warrior_fury" and ns.Lines.lines[1].key == "skill", "then Fury")
+W.Refresh()
+local dmg = row("Damage")
+tick(dmg)
+check(ns.db.show.damage == false, "hide Damage")
+local hidden = true
+for _, d in ipairs(compact()) do if d.text:find("^Dmg") then hidden = false end end
+check(hidden, "Damage is gone from the readout")
+local tbl = row("Attack table")
+check(tbl.label:GetText():find("off by default") and not tbl.check:GetChecked(), "the attack table: off by default")
+tick(tbl)
+check(ns.db.show.table == true, "turned on")
+tick(row("Show a stat's tooltip"))
+check(not ns.db.tooltips and not R.parts[1].hover:IsShown(), "tooltips off")
+click(row("List each level").next)
+WM.RunTimers()
+check(ns.db.tooltipLowest == 59, "the lowest level one further down: " .. ns.db.tooltipLowest)
+W.RunDefaults()
+WM.RunTimers()
+check(ns.db.profile == nil and ns.db.show.damage == nil and not ns.db.show.table and ns.db.tooltips and ns.db.tooltipLowest == 60,
+	"Lines' Defaults: the talents, the lines, the tooltips")
+-- The Lines tab follows a new profile on its own.
+local function firstLine() return W.CurrentPanel().stack.rows[W.CurrentPanel().fixed + 1].label:GetText() end
+check(firstLine() == "Hit", "back on Arms' lines: " .. firstLine())
+WM.talents = { 0, 31, 0 }
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+check(firstLine() == "Weapon skill", "after a respec the Lines tab lists Fury's lines: " .. firstLine())
+WM.talents = { 0, 0, 0 }
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+
+-- The minimap button and the addon compartment: click for the window, right-click to lock.
+W.Hide()
+leStatsMinimapButton.scripts.OnClick(leStatsMinimapButton, "LeftButton")
+check(W.IsShown(), "the minimap button opens the window")
+leStatsMinimapButton.scripts.OnClick(leStatsMinimapButton, "RightButton")
+check(not ns.db.locked, "right-click unlocks")
+leStats_OnAddonCompartmentClick(nil, "RightButton")
+check(ns.db.locked, "the compartment's right-click locks")
+leStats_OnAddonCompartmentClick(nil, "LeftButton")
+check(not W.IsShown(), "and its click closes the window")
+-- The Options entry's Enable box.
+WM.settingsPanel.enable:SetChecked(false)
+click(WM.settingsPanel.enable)
+WM.RunTimers()
+check(ns.db.enabled == false, "the AddOns list's Enable box")
+SlashCmdList.LESTATS("on")
+WM.RunTimers()
+
+-- Reset all settings, from the window: everything back, the window too.
+W.Show("general")
+click(row("Every setting").button)
+check(WM.popup == "LESTATS_RESET", "asks first")
+ns.db.window.tab, ns.db.classColour = "lines", true
+StaticPopupDialogs.LESTATS_RESET.OnAccept()
+check(ns.db.window.tab == "general" and not ns.db.classColour and ns.db.minimap.angle == 175, "every setting back")
+W.Hide()
 
 WM.done = true

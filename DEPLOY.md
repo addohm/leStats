@@ -37,8 +37,9 @@ and Wago with LISTING.md's text. Between releases the version is `<next>-dev`.
 
 ## Configuration
 
-None on a server. In game, settings are saved per character in `leStatsCharDB`
-(`leStats.lua` in the character's `SavedVariables` folder under the WoW folder's `WTF`).
+None on a server. In game, the options window (`/lestats`, the minimap button or Options →
+AddOns) sets everything; settings are saved per character in `leStatsCharDB` (`leStats.lua` in
+the character's `SavedVariables` folder under the WoW folder's `WTF`).
 
 ## Troubleshooting
 

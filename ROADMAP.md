@@ -270,6 +270,8 @@ Damage                   100%
 
 ### Settings and commands
 
+- Per-line show boxes (step 7): a line on by default can be hidden, one off by default turned on
+  (`show[key]` false or true, per character); advanced mode will do it per profile.
 - Options: look (background, font size, outline, dot or text colour, amber band, scale, compact or block, the crit cap,
   fade alpha or hide, lock, tooltips and their lowest level), behaviour (on/off for this character, profile override), per-line
   show boxes, and the Advanced switch, all in leStats' own window. Options → AddOns has a small
@@ -463,6 +465,15 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Step 7, the settings (2026-12-08, 0.7.0-dev): leStats' own window in the house style
+  (`UI/Theme.lua`, `UI/Widgets.lua`, `UI/Window.lua` as Lecdm's, `UI/Pages.lua`): General (on or
+  off for this character, minimap button, login line, class colour, reset all, commands),
+  Readout (layout, colours and the amber band, the crit cap, fading, lock, samples, its place)
+  and Lines (the profile, auto or pinned; a show box per line; the tooltips), each with
+  Defaults. The Options → AddOns entry (Enable box, Open button), the minimap button and
+  compartment entry (`UI/Minimap.lua`: click for the window, right-click to lock). `/lestats`
+  opens the window. Every change goes through `ns.Set` (after combat). The icon is the
+  character sheet's Stats tab until the art.
 - Step 6, the other families (2026-12-08, 0.6.0-dev): `Lines.lua` (the shared core: one snapshot
   of what the profile needs, its lines in order, the tooltip rows, `/lestats status`), with each
   family registering its reading and lines: `Melee.lua`, `Ranged.lua` (ranged hit, crit, attack
@@ -479,11 +490,9 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-In commit-sized steps (steps 1 to 6 are done; the in-game check of spell hit talents is in
+In commit-sized steps (steps 1 to 7 are done; the in-game check of spell hit talents is in
 TESTING.md):
 
-7. **Settings:** the own window (with the tooltip options), the Options → AddOns entry, minimap
-   and compartment.
 8. **Advanced mode:** the profile editor, resets, the `*` marker.
 9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
    TESTING.md brought up to date; first release 0.9.0-alpha.

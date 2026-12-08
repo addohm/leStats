@@ -3,12 +3,17 @@
 -- next frame, however many arrive at once, so a gear swap or a buff never costs more than one.
 local ADDON, ns = ...
 
+-- The icon for the window, the minimap button and the AddOns list: the character sheet's own Stats
+-- tab icon, until leStats has its art (the release kit).
+ns.ICON = "Interface\\Icons\\INV_SideTab_Stats_c60"
+
 -- The saved settings' layout. Bump it when a later version moves or renames a setting, and carry
 -- the old one over in Migrate.
 local SCHEMA = 2
 
 local DEFAULTS = {
 	version = SCHEMA,
+	enabled = true,      -- off: no readout and nothing updated, for this character
 	loginMessage = true, -- the one line in chat at login: the version and build
 	-- The readout (UI/Readout.lua)
 	locked = true,       -- click-through; unlock to drag it
@@ -18,14 +23,20 @@ local DEFAULTS = {
 	outline = true,      -- a thin outline on the text; false: a shadow
 	background = true,   -- a subtle dark panel behind it
 	dots = false,        -- a small status dot before each value instead of coloured values
+	amber = 1,           -- a stat this close to its target (in %) is amber, not red; 0: never
 	compact = true,      -- one line; false: the block
 	fadeAlpha = 0.4,     -- its opacity out of combat with no hostile target
 	fadeHide = false,    -- hide it then instead
-	show = { table = false, critCap = false }, -- optional parts the player turned on: the attack table
-	                                           -- line, the crit cap beside crit
+	show = { table = false, critCap = false }, -- per line key: true turns on a line that's off by default
+	                                           -- (the attack table), false hides one that's on; and
+	                                           -- the crit cap beside crit
 	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
 	tooltips = true,     -- hovering a stat shows its tooltip (clicks still go through)
 	tooltipLowest = 60,  -- the tooltips list each level from 63 down to this one
+	-- The options window (UI/Window.lua, UI/Pages.lua) and the minimap button (UI/Minimap.lua)
+	classColour = false, -- the window's edge and selection in the class colour instead of gold
+	minimap = { angle = 175, hide = false }, -- where the button sits round the minimap
+	window = { tab = "general" },            -- the window's tab, and its size and place once moved
 }
 ns.DEFAULTS = DEFAULTS
 
@@ -74,6 +85,48 @@ function ns.AfterCombat(what, fn)
 	end
 	afterCombat[#afterCombat + 1] = fn
 	ns.Print(what .. " when combat ends.")
+end
+
+-- Whether leStats is on for this character.
+function ns.Enabled()
+	return ns.db ~= nil and ns.db.enabled ~= false
+end
+
+-- Applies the settings everywhere: the readout, the minimap button, the window, then a new update.
+function ns.Refresh()
+	ns.Profile.Invalidate()
+	ns.Readout.Apply()
+	ns.Minimap.Apply()
+	ns.Theme.Apply()
+	ns.Window.Refresh()
+	ns.Soon()
+end
+
+-- A change of settings (from the options window): made now out of combat, else when combat ends,
+-- then applied everywhere.
+function ns.Set(fn)
+	ns.AfterCombat("leStats will make that change", function()
+		fn()
+		ns.Refresh()
+	end)
+end
+
+-- The Options > AddOns entry's Enable box.
+function ns.SetEnabled(on)
+	ns.Set(function() ns.db.enabled = on and true or false end)
+end
+
+-- Locks or unlocks the readout (after combat), saying so.
+function ns.SetLocked(locked)
+	ns.AfterCombat("leStats will " .. (locked and "lock" or "unlock") .. " the readout", function()
+		ns.Readout.SetLocked(locked)
+		ns.Window.Refresh()
+		ns.Print(locked and "the readout is locked: clicks go through it." or "drag the readout where you want it, then /lestats lock.")
+	end)
+end
+
+function ns.ToggleLock()
+	ns.SetLocked(not ns.db.locked)
 end
 
 function ns.Print(msg)
@@ -163,8 +216,10 @@ function OnEvent(event, arg)
 		ns.db = leStatsCharDB
 	elseif event == "PLAYER_LOGIN" then
 		ns.inCombat = ns.InCombat()
-		if ns.db.loginMessage then ns.Print(ns.Version(true) .. " loaded. /lestats help lists the commands.") end
+		if ns.db.loginMessage then ns.Print(ns.Version(true) .. " loaded. /lestats for the options, /lestats help for the commands.") end
 		ns.Readout.Init()
+		ns.Minimap.Init()
+		ns.Window.Register()
 		ns.Soon()
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		ns.inCombat = true
@@ -186,7 +241,10 @@ end
 
 local function Help()
 	ns.Print(ns.Version(true))
+	ns.Print("/lestats - open or close the options window (/lestats general, readout or lines opens a tab)")
 	ns.Print("/lestats help - this list")
+	ns.Print("/lestats on, off - turn leStats on or off for this character")
+	ns.Print("/lestats minimap - show or hide the minimap button")
 	ns.Print("/lestats unlock - drag the readout where you want it; /lestats lock when done")
 	ns.Print("/lestats compact - switch between one line and the full block")
 	ns.Print("/lestats test - sample values on the readout, to place and judge it (again: off)")
@@ -205,8 +263,8 @@ StaticPopupDialogs.LESTATS_RESET = {
 		ns.AfterCombat("leStats will reset its settings", function()
 			leStatsCharDB = CopyDefaults({}, DEFAULTS)
 			ns.db = leStatsCharDB
-			ns.Profile.Invalidate()
-			ns.Readout.Apply()
+			ns.Window.Apply()
+			ns.Refresh()
 			ns.Print("settings reset.")
 		end)
 	end,
@@ -288,18 +346,22 @@ SLASH_LESTATS1 = "/lestats"
 SlashCmdList.LESTATS = function(msg)
 	local cmd, rest = strtrim(msg or ""):match("^(%S*)%s*(.-)$")
 	cmd = cmd:lower()
-	if cmd == "" or cmd == "help" then
+	if cmd == "" then
+		ns.Window.Toggle()
+	elseif cmd == "general" or cmd == "readout" or cmd == "lines" then
+		ns.Window.Show(cmd)
+	elseif cmd == "help" then
 		Help()
+	elseif cmd == "on" or cmd == "off" then
+		ns.SetEnabled(cmd == "on")
+		ns.Print(cmd == "on" and "on for this character." or "off for this character: /lestats on to turn it back on.")
+	elseif cmd == "minimap" then
+		ns.Set(function() ns.db.minimap.hide = not ns.db.minimap.hide end)
 	elseif cmd == "lock" or cmd == "unlock" then
-		local locked = cmd == "lock"
-		ns.AfterCombat("leStats will " .. cmd .. " the readout", function()
-			ns.Readout.SetLocked(locked)
-			ns.Print(locked and "the readout is locked: clicks go through it." or "drag the readout where you want it, then /lestats lock.")
-		end)
+		ns.SetLocked(cmd == "lock")
 	elseif cmd == "compact" then
-		ns.AfterCombat("leStats will switch the readout", function()
+		ns.Set(function()
 			ns.db.compact = not ns.db.compact
-			ns.Readout.Apply()
 			ns.Print(ns.db.compact and "compact: one line." or "the full block.")
 		end)
 	elseif cmd == "profile" then

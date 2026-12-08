@@ -3,6 +3,31 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.7.0-dev, 2026-12-08: the options window)
+
+The `.toc` changed (new files, the icon): fully restart the game after installing.
+
+1. At login the chat line says `/lestats for the options`. A minimap button (the Stats tab's
+   icon) sits at the left edge of the minimap; hover it: name, click, right-click, profile.
+2. `/lestats`: the window, dark with a gold edge, tabs General, Readout, Lines; Escape closes it;
+   drag it by the edge and resize it from the corner, then `/reload`: same place and size.
+3. General: untick Enable: the readout goes and the minimap icon greys; tick it: back. Untick the
+   minimap button, then `/lestats minimap`: back. Class colour: the edge and tab turn your
+   class's colour.
+4. Readout: each control changes the readout at once (one line or block, scale, font size,
+   outline, panel, dots, amber band, crit cap, fading). Unlock and lock from the button; sample
+   values on and off; Put it back. Defaults puts the tab back.
+5. Lines: the profile line says your talents; pick Fury, Arms, then From your talents: the
+   readout follows. Untick a line: it leaves the readout; tick Attack table: it appears.
+   Tooltips off: hovering shows nothing. The lowest level changes the tooltips' list.
+6. In combat, tick something: chat says it will happen when combat ends, and it does.
+7. Options → AddOns → leStats: the icon, `leStats` and the version (no build), the Enable box
+   and the Open button (it closes the game menu and opens the window).
+8. The addon compartment (the minimap's addon menu): leStats is there with the icon; click opens
+   the window, right-click locks or unlocks.
+9. Minimap button: right-click unlocks the readout (blue wash), again locks it; drag the button
+   round the minimap.
+
 ## To check (0.6.0-dev, 2026-12-08: every spec's lines)
 
 On the Protection warrior first. The `.toc` changed: fully restart the game after installing.
