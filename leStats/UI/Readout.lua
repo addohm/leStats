@@ -63,7 +63,7 @@ local function ShowTooltip(region)
 	local vr, vg, vb = Hex(COLORS[l.status])
 	GameTooltip:AddDoubleLine(l.label .. (s.stale and " (last seen)" or ""), l.text, lr, lg, lb, vr, vg, vb)
 	local ar, ag, ab = Hex(LABEL)
-	for _, row in ipairs(ns.Melee.Levels(s, l, ns.db.tooltipLowest) or {}) do
+	for _, row in ipairs(ns.Lines.Levels(s, l, ns.db.tooltipLowest) or {}) do
 		local r, g, b = Hex(COLORS[row.status])
 		GameTooltip:AddDoubleLine(row.label, row.text, ar, ag, ab, r, g, b)
 	end
@@ -186,7 +186,7 @@ local function Sample()
 	s.combat = ns.Combat.Melee({ playerLevel = 60, targetLevel = 63, skill = 300, hit = s.hit,
 		expertise = s.expertise, crit = s.crit })
 	s.base = s.combat
-	return s, ns.Melee.Lines(s, ns.Guides.profiles.warrior_arms)
+	return s, ns.Lines.Make(s, ns.Guides.profiles.warrior_arms)
 end
 
 -- The lines to draw, after the player's choices (optional ones only when turned on).
@@ -245,7 +245,7 @@ end
 local function DrawBlock(s, lines, profileName)
 	HideParts(1)
 	local rowHeight = ns.db.fontSize + 4
-	header:SetText(ns.Melee.Header(s) .. (s.stale and ("|cff%s (last seen)|r"):format(DIM) or ""))
+	header:SetText(ns.Lines.Header(s) .. (s.stale and ("|cff%s (last seen)|r"):format(DIM) or ""))
 	profile:SetText(profileName or "")
 	header:Show()
 	profile:Show()
@@ -283,7 +283,7 @@ end
 -- (a profile without lines yet), unless it's being placed or tested.
 function R.Refresh()
 	if not frame then return end
-	local s, lines = ns.Melee.snapshot, ns.Melee.lines
+	local s, lines = ns.Lines.snapshot, ns.Lines.lines
 	local profileName = ns.Profile.data and ns.Profile.data.name
 	if R.test or (not lines and not ns.db.locked) then
 		s, lines = Sample()

@@ -74,7 +74,7 @@ SlashCmdList.LESTATS("perf")
 check(WM.Printed("the slowest") and WM.Printed("worst .* ms, %d+ times"), "perf lists the slowest work")
 local timed = {}
 for _, t in ipairs(ns.Timings()) do timed[t.name] = t.n end
-check(timed.UNIT_STATS and timed.count and timed["melee lines"] and timed.profile, "events and each update are timed")
+check(timed.UNIT_STATS and timed.count and timed.lines and timed.profile, "events and each update are timed")
 SlashCmdList.LESTATS("perf reset")
 WM.ClearPrinted()
 SlashCmdList.LESTATS("perf")
@@ -146,10 +146,10 @@ check(ns.Combat.TargetLevel(60, -1) == 63 and ns.Combat.TargetLevel(60, 70) == 6
 local function lines()
 	ns.Profile.Invalidate()
 	ns.Profile.Update()
-	ns.Melee.Update()
+	ns.Lines.Update()
 	local by = {}
-	for _, l in ipairs(ns.Melee.lines or {}) do by[l.key] = l end
-	return by, ns.Melee.snapshot
+	for _, l in ipairs(ns.Lines.lines or {}) do by[l.key] = l end
+	return by, ns.Lines.snapshot
 end
 
 -- A warrior with a two-handed sword at 300 skill, 6.3% hit, 3.1% expertise, 24.7% crit, no target.
@@ -160,7 +160,7 @@ WM.items[1001] = { 2, Enum.ItemWeaponSubclass.Sword2H }
 WM.skillLines[55] = { name = "Two-Handed Swords", rank = 300, modifier = 0, maxRank = 300 }
 WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = { 1000, 300, -48 }, damage = 1, dualWield = false }
 local l, s = lines()
-check(ns.Melee.Header(s) == "vs Boss (63)", "no target: vs Boss (63), not " .. ns.Melee.Header(s))
+check(ns.Lines.Header(s) == "vs Boss (63)", "no target: vs Boss (63), not " .. ns.Lines.Header(s))
 check(l.hit.text == "6.3%  -1.7" and l.hit.status == "bad", "hit short of 8: " .. l.hit.text .. " " .. l.hit.status)
 check(l.expertise.text == "3.1 / 6.5" and l.expertise.status == "bad", "expertise: " .. l.expertise.text)
 check(l.crit.text == "24.7%" and l.crit.status == "good" and l.crit.short == "Crit 24.7", "crit, the cap hidden by default: " .. l.crit.text)
@@ -209,18 +209,18 @@ WM.skillLines[55].modifier = 0
 -- Targets: a hostile level 61, a skull, a friendly one.
 WM.target = { level = 61, hostile = true }
 l, s = lines()
-check(ns.Melee.Header(s) == "vs 61" and l.hit.detail == "cap 5.5%", "a level 61 target: " .. ns.Melee.Header(s) .. ", " .. l.hit.detail)
+check(ns.Lines.Header(s) == "vs 61" and l.hit.detail == "cap 5.5%", "a level 61 target: " .. ns.Lines.Header(s) .. ", " .. l.hit.detail)
 -- The guide's targets are against a boss: against a level 61 they drop as far as the caps do.
 check(l.expertise.text == "3.1 / 5.5", "expertise vs 61: " .. l.expertise.text)
 WM.target = { level = -1, hostile = true }
 l, s = lines()
-check(ns.Melee.Header(s) == "vs Boss (63)", "a skull is a boss")
+check(ns.Lines.Header(s) == "vs Boss (63)", "a skull is a boss")
 WM.target = { level = 61, hostile = false }
 l, s = lines()
-check(ns.Melee.Header(s) == "vs Boss (63)", "a friendly target doesn't count")
+check(ns.Lines.Header(s) == "vs Boss (63)", "a friendly target doesn't count")
 WM.target = { level = WM.SECRET, hostile = true }
 l, s = lines()
-check(ns.Melee.Header(s) == "vs Boss (63)", "a secret target level counts as a boss")
+check(ns.Lines.Header(s) == "vs Boss (63)", "a secret target level counts as a boss")
 WM.target = nil
 
 -- Secret stats: the last readable value stays, marked stale; no error.
@@ -228,7 +228,7 @@ WM.stats.crit = WM.SECRET
 WM.stats.hitMod = WM.SECRET
 l, s = lines()
 check(s.stale and l.crit.text:find("^24.7%%") and l.hit.text == "8.0%", "secret stats keep their last values")
-local report = table.concat(ns.Melee.Report(), "\n")
+local report = table.concat(ns.Lines.Report(), "\n")
 check(report:find("hiding stats"), "status says the game is hiding stats")
 WM.stats.crit, WM.stats.hitMod = 24.7, 5.0
 l, s = lines()
@@ -258,11 +258,11 @@ WM.class, WM.form = "DRUID", 1
 check(ns.Melee.SkillLine(16) == 3014, "a druid in a form uses Feral Combat")
 WM.form = 0
 
--- Profiles without melee lines.
-WM.class = "MAGE"
+-- A class with no profile (none in Forever, but the game may not say): no lines.
+WM.class = "MONK"
 lines()
-check(ns.Melee.lines == nil, "no melee lines for a mage")
-check(ns.Melee.Report()[1]:find("Arcane: no lines yet"), "status says the profile has no lines yet")
+check(ns.Lines.lines == nil, "no lines without a profile")
+check(ns.Lines.Report()[1]:find("No lines for this class"), "status says so")
 
 -- /lestats status shows the lines.
 WM.class = "WARRIOR"
@@ -369,7 +369,7 @@ WM.talents = { 17, 34, 0 }
 WM.stats = { hitRating = 3.0, hitMod = 3.3, crit = 24.7, expertise = 3.1, ap = { 1000, 300, -48 }, damage = 1, dualWield = false }
 ns.Profile.Invalidate()
 l = lines()
-check(ns.Melee.lines[1].key == "skill" and l.skill.text == "300 / 305" and l.skill.status == "bad", "Fury: skill first, to 305: " .. l.skill.text)
+check(ns.Lines.lines[1].key == "skill" and l.skill.text == "300 / 305" and l.skill.status == "bad", "Fury: skill first, to 305: " .. l.skill.text)
 check(l.expertise.text == "3.1 / 6.5" and l.expertise.detail:find("the guide gives no number"), "Fury's expertise: the cap, marked")
 WM.skillLines[55].modifier = 5
 l = lines()
@@ -379,10 +379,10 @@ WM.skillLines[55].modifier = 0
 -- Protection: attacked from the front, so parries and blocks count.
 WM.talents = { 5, 0, 31 }
 l = lines()
-check(ns.Melee.snapshot.front and l.expertise.text == "3.1 / 6.5" and l.expertise.detail:find("parries at 14.0"),
+check(ns.Lines.snapshot.front and l.expertise.text == "3.1 / 6.5" and l.expertise.detail:find("parries at 14.0"),
 	"a tank's expertise: " .. l.expertise.detail)
 -- 100 - 40 - 1.7 - 3.4 - (14 - 3.1) - 5 + 4.8 = 43.8
-check(math.abs(ns.Melee.snapshot.combat.critCap - 43.8) < 1e-9, "the crit cap from the front: " .. ns.Melee.snapshot.combat.critCap)
+check(math.abs(ns.Lines.snapshot.combat.critCap - 43.8) < 1e-9, "the crit cap from the front: " .. ns.Lines.snapshot.combat.critCap)
 ns.db.show.table = true
 check(lines().table.text == "Miss 1.7  Dodge 3.4  Parry 10.9  Block 5.0  Glance 40", "the attack table from the front")
 ns.db.show.table = false
@@ -391,6 +391,127 @@ SlashCmdList.LESTATS("status")
 check(WM.Printed("Profile: Protection %(from the talents: Arms 5, Fury 0, Protection 31%)"), "status says which profile and why")
 check(WM.Printed("Guide: .*read 20%d%d%-%d%d%-%d%d"), "and its guide")
 WM.talents = { 0, 0, 0 }
+
+-- The other families ---------------------------------------------------------------------------
+
+-- Spell miss by level, as WoWSims Forever's spellMissChance: 4% at the same level, a point a level
+-- either side, never below 0, 17% against a boss.
+for level, want in pairs({ [55] = 0, [56] = 0, [57] = 1, [59] = 3, [60] = 4, [61] = 5, [62] = 6, [63] = 17, [64] = 17 }) do
+	check(ns.Combat.SpellMiss(60, ns.Combat.TargetLevel(60, level)) == want, ("spell miss vs %d: %s"):format(level, ns.Combat.SpellMiss(60, level)))
+end
+
+-- A boss attacking a tank: 440 Defense leaves it no crits; each level above takes 0.2 off dodge,
+-- parry and block; crushing blows only from three levels up.
+local function near1(a, b) return math.abs(a - b) < 1e-9 end
+local dd = ns.Combat.Defender({ playerLevel = 60, attackerLevel = 63, defense = 440, dodge = 10, parry = 10, block = 20 })
+check(near1(dd.crit, 0) and near1(dd.miss, 10) and near1(dd.dodge, 9.4) and near1(dd.parry, 9.4) and near1(dd.block, 19.4),
+	"440 vs a boss: no crits, 10% miss, 0.6 off the rest")
+check(near1(dd.avoidance, 48.2) and dd.crush == 15 and dd.noCrit == 440 and near1(dd.uncrushable, 100), "avoidance and crushing blows")
+dd = ns.Combat.Defender({ playerLevel = 60, attackerLevel = 63, defense = 300, dodge = 5, parry = 0, block = 0 })
+check(near1(dd.crit, 5.6) and near1(dd.miss, 4.4) and dd.parry == 0 and dd.block == 0 and near1(dd.uncrushable, 94.4),
+	"300 Defense vs a boss: 5.6% crit; no parry or block stays none")
+dd = ns.Combat.Defender({ playerLevel = 60, attackerLevel = 62, defense = 440, dodge = 10 })
+check(dd.crush == 0 and dd.noCrit == 435 and near1(dd.dodge, 9.6), "vs 62: no crushing blows, 435 is enough")
+
+-- A Beast Mastery hunter with a bow at 300 skill, 5% hit, 20% crit.
+WM.class, WM.treeNames, WM.talents = "HUNTER", { "Beast Mastery", "Marksmanship", "Survival" }, { 31, 20, 0 }
+WM.items[1010] = { 2, Enum.ItemWeaponSubclass.Bows }
+WM.slots[18] = 1010
+WM.skillLines[45] = { name = "Bows", rank = 300, modifier = 0, maxRank = 300 }
+WM.ranged = { hitRating = 3, hitMod = 2, crit = 20, ap = { 1200, 300, 0 }, haste = 15, quiver = 15 }
+l = lines()
+local keys = {}
+for i, line in ipairs(ns.Lines.lines) do keys[i] = line.key end
+check(table.concat(keys, " ") == "rangedHit rangedCrit haste rangedAP rangedSkill", "a hunter's lines: " .. table.concat(keys, " "))
+check(l.rangedHit.text == "5.0%  -3.0" and l.rangedHit.status == "bad" and l.rangedHit.short == "Hit 5.0", "ranged hit: " .. l.rangedHit.text)
+check(l.rangedCrit.text == "20.0%" and l.rangedCrit.detail:find("15.2%% against this target, which takes 4.8 off"), "ranged crit: " .. l.rangedCrit.detail)
+check(l.haste.text == "30.0%" and l.rangedAP.text == "1500" and l.rangedSkill.text == "300 / 300", "haste (ranged and quiver), RAP, skill")
+local rows = ns.Lines.Levels(ns.Lines.snapshot, l.rangedHit, 60)
+check(rows[1].text == "8.0  -3.0" and rows[2].text == "6.0  -1.0" and rows[3].status == "near" and rows[4].text == "5.0  ok",
+	"ranged hit per level: " .. rows[3].text)
+WM.skillLines[45].modifier = 5
+l = lines()
+check(l.rangedHit.text == "5.0%  -1.0", "305 bow skill: the target drops to 6: " .. l.rangedHit.text)
+WM.skillLines[45].modifier = 0
+WM.slots[18] = nil
+WM.skillLines[162] = { name = "Unarmed", rank = 290, modifier = 0, maxRank = 300 }
+l = lines()
+check(l.rangedSkill.text == "-" and l.rangedHit.text == "5.0%  -3.0", "no ranged weapon: no skill (not Unarmed's), the cap at 300")
+WM.skillLines[162] = nil
+
+-- An Arcane mage: spell hit to 17, arcane damage, spell haste.
+WM.class, WM.treeNames, WM.talents = "MAGE", { "Arcane", "Fire", "Frost" }, { 31, 0, 20 }
+WM.spell = { hitRating = 6, hitMod = 3, crit = 12, damage = { 0, 400, 450, 410, 420, 430, 500 }, pen = 10, haste = 2,
+	meleeHaste = 0, healing = 400, regen = { 10, 5 }, spirit = 150, intellect = 250, mana = 5000 }
+l = lines()
+keys = {}
+for i, line in ipairs(ns.Lines.lines) do keys[i] = line.key end
+check(table.concat(keys, " ") == "spellHit spellDamage spellCrit haste spellPen", "a mage's lines: " .. table.concat(keys, " "))
+check(l.spellHit.text == "9.0%  -8.0" and l.spellHit.status == "bad", "spell hit: " .. l.spellHit.text)
+check(l.spellHit.detail == "cap 17.0%, rating 6.0 + talents and buffs 3.0", "its parts, for the in-game check: " .. l.spellHit.detail)
+check(l.spellDamage.text == "500" and l.spellCrit.text == "12.0%" and l.haste.text == "2.0%", "arcane damage, crit, spell haste")
+check(l.haste.optional and l.spellPen.optional, "haste and penetration are off unless turned on")
+rows = ns.Lines.Levels(ns.Lines.snapshot, l.spellHit, 60)
+check(rows[1].text == "17.0  -8.0" and rows[2].text == "6.0  ok" and rows[4].text == "4.0  ok", "spell hit per level: " .. rows[2].text)
+WM.target = { level = 62, hostile = true }
+l = lines()
+check(l.spellHit.text == "9.0%" and l.spellHit.status == "good", "against a level 62: 6% is enough")
+WM.target = nil
+WM.talents = { 0, 31, 20 }
+check(lines().spellDamage.text == "450", "Fire: fire damage")
+WM.spell.hitMod = WM.SECRET
+l = lines()
+check(ns.Lines.snapshot.stale and l.spellHit.text:find("^9.0%%"), "secret spell hit: the last value, stale")
+WM.spell.hitMod = 3
+
+-- A Holy priest: healing, mana, regen per 5 seconds, Spirit, crit.
+WM.class, WM.treeNames, WM.talents = "PRIEST", { "Discipline", "Holy", "Shadow" }, { 20, 31, 0 }
+l = lines()
+keys = {}
+for i, line in ipairs(ns.Lines.lines) do keys[i] = line.key end
+check(table.concat(keys, " ") == "healing mana regen spirit spellCrit", "a healer's lines: " .. table.concat(keys, " "))
+check(l.healing.text == "400" and l.mana.text == "5000" and l.mana.detail == "Intellect 250" and l.spirit.text == "150",
+	"healing, mana and Intellect, Spirit")
+check(l.regen.text == "25 / 50" and l.regen.short == "MP5 25", "regen per 5 s, casting first: " .. l.regen.text)
+check(ns.Lines.Levels(ns.Lines.snapshot, l.healing, 60) == nil, "healing doesn't change with the level")
+
+-- The Protection warrior: Defense and avoidance first, from the front.
+WM.class, WM.treeNames, WM.talents = "WARRIOR", { "Arms", "Fury", "Protection" }, { 5, 0, 31 }
+WM.slots[16] = 1001
+WM.tank = { defense = { 300, 132 }, dodge = 10, parry = 8, block = 15, shield = true, blockValue = 90, armor = 2000, health = 4100 }
+l = lines()
+keys = {}
+for i, line in ipairs(ns.Lines.lines) do keys[i] = line.key end
+check(keys[1] == "defense" and keys[2] == "avoidance" and keys[3] == "expertise", "a tank's lines: " .. table.concat(keys, " "))
+-- 432 Defense: a boss crits 5 + 0.04 * (315 - 432) = 0.32%; amber within 25 points.
+check(l.defense.text == "432 / 440" and l.defense.status == "near" and l.defense.detail:find("crits you 0.3%%"), "Defense: " .. l.defense.text)
+-- miss 5 + 0.04 * 117 = 9.68, dodge 9.4, parry 7.4, block 14.4
+check(l.avoidance.text == "40.9%" and l.avoidance.status == "none" and l.avoidance.detail:find("miss 9.7, dodge 9.4, parry 7.4, block 14.4")
+	and l.avoidance.detail:find("crushing blows %(15%%%) stop at 99.7"), "avoidance: " .. l.avoidance.detail)
+rows = ns.Lines.Levels(ns.Lines.snapshot, l.defense, 60)
+check(rows[1].text == "440  -8" and rows[2].text == "435  -3" and rows[3].text == "430  ok" and rows[3].status == "good",
+	"Defense per level: " .. rows[2].text)
+rows = ns.Lines.Levels(ns.Lines.snapshot, l.avoidance, 60)
+check(rows[1].text:find("crush 15%%") and not rows[2].text:find("crush"), "crushing blows only from a boss")
+check(l.health.optional and l.armor.optional and l.blockValue.optional, "health, armor and block value are off unless turned on")
+check(l.blockValue.text == "90" and l.health.text == "4100", "block value with a shield, health")
+-- 2000 / (2000 + 400 + 85 * 63)
+check(l.armor.text == "2000  (25.8%)", "armor and what it takes off a boss's hits: " .. l.armor.text)
+WM.tank.shield = false
+check(lines().blockValue.text == "-", "no shield: no block value")
+WM.tank.defense = { 300, 140 }
+l = lines()
+check(l.defense.text == "440 / 440" and l.defense.status == "good" and l.defense.detail:find("can't crit you"), "440: no crits")
+WM.target = { level = 61, hostile = true }
+check(lines().defense.text == "440 / 430", "against a level 61, 430 is enough")
+WM.target = nil
+local before = lines().avoidance.text
+WM.tank.dodge = WM.SECRET
+l = lines()
+check(ns.Lines.snapshot.stale and l.avoidance.text == before, "a secret dodge keeps its last value: " .. l.avoidance.text)
+WM.tank = { defense = { 300, 0 }, dodge = 5, parry = 5, block = 0, shield = false, blockValue = 0, armor = 2000, health = 4000 }
+WM.talents = { 0, 0, 0 }
+ns.Profile.Invalidate()
 
 -- The readout --------------------------------------------------------------------------------------
 
@@ -634,15 +755,15 @@ redraw()
 check(not R.header:GetText():find("last seen") and drawn()[3].alpha == 1, "fresh again")
 
 -- A class without lines yet: nothing shows, unless testing or unlocked to place it.
-WM.class = "MAGE"
+WM.class = "MONK"
 redraw()
-check(not f:IsShown(), "a mage sees nothing yet")
+check(not f:IsShown(), "a class with no profile sees nothing")
 SlashCmdList.LESTATS("test")
 check(f:IsShown() and R.profile:GetText() == "Test" and #drawn() == 6 and f:GetAlpha() == 1, "test mode shows samples")
 SlashCmdList.LESTATS("test")
 check(not f:IsShown(), "test mode off")
 SlashCmdList.LESTATS("unlock")
-check(f:IsShown() and R.profile:GetText() == "Test", "unlocked, a mage sees samples to place it")
+check(f:IsShown() and R.profile:GetText() == "Test", "unlocked, it shows samples to place it")
 SlashCmdList.LESTATS("lock")
 WM.class = "WARRIOR"
 redraw()

@@ -115,7 +115,7 @@ end
 local PLAYER_EVENTS = {
 	"UNIT_STATS", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER", "UNIT_DAMAGE", "UNIT_RANGEDDAMAGE",
 	"UNIT_ATTACK_SPEED", "UNIT_SPELL_HASTE", "UNIT_ATTACK", "UNIT_RESISTANCES", "UNIT_INVENTORY_CHANGED",
-	"UNIT_AURA",
+	"UNIT_AURA", "UNIT_MAXHEALTH", "UNIT_MAXPOWER",
 }
 local EVENTS = {
 	"COMBAT_RATING_UPDATE", "SPELL_POWER_CHANGED", "PLAYER_DAMAGE_DONE_MODS", "PLAYER_EQUIPMENT_CHANGED",
@@ -227,7 +227,7 @@ local function Status()
 	ns.Print(ns.Version(true))
 	local _, class = UnitClass("player")
 	ns.Print("Class: " .. tostring(class) .. ", level " .. tostring(ns.Num(UnitLevel("player")) or "?"))
-	for _, report in ipairs({ ns.Profile.Report(), ns.Melee.Report() }) do
+	for _, report in ipairs({ ns.Profile.Report(), ns.Lines.Report() }) do
 		for i, line in ipairs(report) do
 			if i == 1 then ns.Print(line) else print(line) end
 		end

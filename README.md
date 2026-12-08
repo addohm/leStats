@@ -10,11 +10,16 @@ what isn't. The targets come from each spec's Wowhead Forever guide; advanced
 mode lets you tune them and reset them.
 
 **Early days:** every spec has a profile, picked from your talents, with its
-guide's lines, order and targets. The melee specs (Warriors, Rogues, Feral cat
-and bear, Enhancement, Retribution, Protection paladins) see their readout: hit,
-expertise, crit and its cap, weapon skill, attack power, damage. Tanks are
-measured from the front, where the boss also parries and blocks. Hunters,
-casters and healers get their lines next. The design is in
+guide's lines, order and targets:
+
+- melee: hit, expertise, crit and its cap, weapon skill, attack power, damage;
+- hunters: ranged hit, crit, attack power, skill;
+- casters: spell hit, spell damage for the spec's school, crit;
+- healers: healing, mana, regen, Spirit;
+- tanks: Defense (440 against a boss), avoidance, plus their melee lines, measured
+  from the front, where the boss also parries and blocks.
+
+The settings window and advanced mode come next. The design is in
 [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
@@ -49,9 +54,8 @@ to 60, coloured by how you stand at each (capped against a 62 but not a boss, sa
 details. Clicks still go through the readout to the world.
 
 - `/lestats status`: what leStats sees: class and level, the profile (your points in each
-  talent tree, its guide and priority), and for melee specs the lines vs a level 63 boss or
-  your hostile target (hit, expertise, crit and its cap, weapon skill, attack power, damage,
-  what's left of the boss's attack table)
+  talent tree, its guide and priority), and every line vs a level 63 boss or your hostile
+  target, with its details
 - `/lestats perf`: what its work has cost since login; `/lestats perf reset` clears it
 
 Planned: `/lestats` opens the settings window. See ROADMAP.md for the full plan.

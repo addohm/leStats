@@ -112,7 +112,10 @@ Grouped by family. A profile uses lines from any family (Enhancement uses melee 
 - **Glancing:** chance and damage penalty from the game's own `GetGlancingBlowChance(skill,
   def)` and `GetGlancingBlowPenalty(skill, def)` (what the Forever Skills tab uses).
 - **Attack power:** `UnitAttackPower` base + buffs + debuffs (white, information only).
-- **Damage:** `UnitDamage` modifier × 100; white at 100, green above, red below.
+- **Damage:** `UnitDamage` modifier × 100; white at 100, green above, red below. It's the game's
+  own modifier, and the game multiplies: a Protection warrior with Bastion (+10% with a shield)
+  reads 110% in Battle Stance and 99% in Defensive Stance (1.10 × 0.90). Kept as it is (the
+  owner, 2026-12-08).
 - **Attack table** (optional, off by default): the boss's leftover miss / dodge / parry /
   glancing on one compact line.
 
@@ -147,11 +150,15 @@ Grouped by family. A profile uses lines from any family (Enhancement uses melee 
 
 **Tank** (vs the boss attacking the player, from the front)
 
-- **Defense:** `UnitDefenseSkill("player")`, shown `432 (+12) / 440`: 440 is where a level 63
-  boss can no longer crit (its 5.6% crit, less 0.04% per point of Defense above 300).
-- **Avoidance:** miss + dodge + parry + block vs 63 (`GetDodgeChance`, `GetParryChance`,
-  `GetBlockChance`, Defense for miss), against the 102.4% that pushes crushing blows off the
-  table (WoWSims' figure on character-sheet values).
+- **Defense:** `UnitDefenseSkill("player")` (rank + modifier), shown `432 / 440`: 440 is where a
+  level 63 boss can no longer crit (5% + 0.04% per point of its weapon skill, 315, over your
+  Defense: Forever's sheet, `GetEnemyCritChance`). It moves with the target's level (435 against
+  a 62); the amber band is 25 points (1% of crit).
+- **Avoidance:** miss + dodge + parry + block against the target (`GetDodgeChance`,
+  `GetParryChance`, `GetBlockChance`, Defense for miss; each of the last three 0.2 lower per level
+  the attacker is above you, WoWSims `target.go`). Information only: no guide gives it a number.
+  The detail says where crits and crushing blows (15%, a boss only) come off the table: at
+  100 − the target's crit, since they come after avoidance in one roll.
 - **Block value:** `GetShieldBlock()`, only with a shield (`C_PaperDollInfo.OffhandHasShield`).
 - **Armor:** `UnitArmor` and its reduction vs 63
   (`C_PaperDollInfo.GetArmorEffectivenessAgainstTarget`, or vs level 63 without a target).
@@ -456,6 +463,13 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Step 6, the other families (2026-12-08, 0.6.0-dev): `Lines.lua` (the shared core: one snapshot
+  of what the profile needs, its lines in order, the tooltip rows, `/lestats status`), with each
+  family registering its reading and lines: `Melee.lua`, `Ranged.lua` (ranged hit, crit, attack
+  power, skill), `Spell.lua` (spell hit, crit, damage for the school, penetration, haste of the
+  profile's kind, healing, regen, Spirit, mana) and `Tank.lua` (Defense, avoidance, block value,
+  armor, health); `Combat.SpellMiss` and `Combat.Defender`. Every spec now has its readout and
+  tooltips. Spell hit's detail splits rating from talents and buffs for the in-game check.
 - Step 5, the hover tooltips (2026-12-08, 0.5.0-dev): a region over each stat (a row of the
   block, a part of the compact line, which is now one text per part) that takes the mouse's
   movement but not its clicks; the tooltip shows the stat, its target against each level from 63
@@ -465,10 +479,9 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-In commit-sized steps (steps 1 to 5 are done):
+In commit-sized steps (steps 1 to 6 are done; the in-game check of spell hit talents is in
+TESTING.md):
 
-6. **The other families:** ranged, spell, healing, tank lines, each with its tooltip and
-   per-level list; the in-game check of spell hit talents.
 7. **Settings:** the own window (with the tooltip options), the Options → AddOns entry, minimap
    and compartment.
 8. **Advanced mode:** the profile editor, resets, the `*` marker.

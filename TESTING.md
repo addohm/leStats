@@ -3,6 +3,31 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.6.0-dev, 2026-12-08: every spec's lines)
+
+On the Protection warrior first. The `.toc` changed: fully restart the game after installing.
+
+1. The compact line now starts `Def 432 Avoid 40.9 Exp ...` (your numbers). Defense matches the
+   character sheet's (base + gear) and reads `/ 440`: green at 440, amber from 415.
+2. Hover Defense: 440 / 435 / 430 / 425 against 63 to 60, each `ok` or what's missing. Its detail:
+   how often a boss crits you (0 at 440).
+3. Avoidance: about the sheet's dodge + parry + block + miss, less 0.6 each for a boss's three
+   levels (check the detail's parts against the sheet). Hover: a boss's row says `crush 15%`,
+   the lower ones don't.
+4. Take the shield off: block drops out of avoidance. `/lestats status` shows Block value, Armor
+   and Health (off on the readout unless turned on later): armor says what it takes off a boss's
+   hits, close to the sheet's armor tooltip for a level 63.
+5. A hunter, if you have one: `Hit 5.0  Crit 20.0  Haste ...  RAP ...  Skill 300` with your
+   numbers; ranged hit against 8%, the bow/gun skill from the ranged slot.
+6. A caster: `Hit ...  SP ...  Crit ...`. **Spell hit check:** with a hit talent (Shadow Focus,
+   Suppression, Precision, Tidal Focus, Nature's Reach), compare Spell hit with the sheet's, and look at
+   its detail in `/lestats status` (`rating X + talents and buffs Y`): note whether the talent's
+   hit is in Y. School-only talents may not be.
+7. A healer: `Heal ...  Mana ...  MP5 ...  Spi ...  Crit ...`; MP5 is while casting, the detail
+   gives both.
+8. Gear swaps, buffs, a level 61-62 target: the numbers change at once; no Lua errors; `/lestats
+   perf` stays well under a millisecond.
+
 ## To check (0.5.0-dev, 2026-12-08: hover tooltips)
 
 1. Hover over Hit on the compact line: a tooltip with `Hit` and your value, then `vs 63 (boss)`,

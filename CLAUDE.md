@@ -16,8 +16,9 @@ WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
-(profiles) and 5 (hover tooltips) are done: every spec has a profile picked from
-the talents, and the melee specs see their lines on screen, each with a tooltip. Discuss any change to the plan with the
+(profiles), 5 (hover tooltips) and 6 (the other families) are done: every spec
+has a profile picked from the talents and sees its lines on screen, each with a
+tooltip. Discuss any change to the plan with the
 owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -43,7 +44,9 @@ pages, so cross-check every number with the WoWSims maths.
     `/lestats perf` (`ns.Timed`).
   - `Combat.lua`: the attack-table maths, pure functions (no game calls), the
     WoWSims Forever formulas: `Combat.Hand`, `Combat.Melee` (caps, what's left,
-    the crit cap). Tested against WoWSims' own expected values.
+    the crit cap), `Combat.SpellMiss`, `Combat.Defender` (a target attacking a
+    tank: crit, miss, avoidance, crushing blows). Tested against WoWSims' own
+    expected values.
   - `Data/Guides.lua`: generated from `tools/guides.json`, never edited by hand:
     per class its three trees' profiles in the talent frame's order; per
     profile its guide, priority and lines (`key`, `target` vs a level 63 boss,
@@ -52,17 +55,24 @@ pages, so cross-check every number with the WoWSims maths.
     with the most points (C_Traits, as Forever's talent frame), Bear form,
     or one pinned with `/lestats profile` (`ns.db.profile`). Worked out again
     only after talent, dual spec and form events (`Invalidate`).
-  - `Melee.lua`: reads the melee stats as Forever's character sheet does, keeps
-    the last readable value of each while the game hides them (`stale`), and
-    makes the profile's melee lines in its order (`key`, `label`, `text`,
-    `status`, `detail`, `optional`). A guide's target assumes a boss and skill at
-    the level's maximum (`s.base`); it moves as far as the maths' cap does for the
-    real target and skill (`Goal`). `Melee.Levels` gives a line's tooltip rows,
-    63 down to the player's lowest level.
+  - `Lines.lua`: the shared core. Families register `Read(s, profile)`,
+    `make[key](s, entry)` and `levels[key](s, entry, level)`; it reads one
+    snapshot of what the profile needs, keeps the last readable value of each
+    stat while the game hides them (`Keep`, `Fetch`, `stale`), makes the
+    profile's lines in its order (`key`, `label`, `text`, `short`, `status`,
+    `detail`, `optional`, `entry`), the tooltip rows (`Levels`, 63 down to the
+    player's lowest level), the header and `/lestats status`. A guide's target
+    assumes a boss and skill at the level's maximum; it moves as far as the
+    maths' cap does for the real target and skill (`Goal`).
+  - The families, as Forever's character sheet reads them: `Melee.lua` (hit,
+    expertise, crit and its cap, weapon skill, AP, damage, the attack table;
+    `Melee.SkillLine`, `Melee.Skill`), `Ranged.lua`, `Spell.lua` (spell and
+    healing lines, haste) and `Tank.lua` (Defense, avoidance, block value,
+    armor, health).
   - `UI/Readout.lua`: the on-screen block (or one compact line, one text per
     part): draws the lines, fades, lock and drag, test mode, and the hover
     tooltips (a region over each stat that takes mouse movement but not clicks;
-    per-level rows from `Melee.Levels`, worked out on hover). Redraws only on
+    per-level rows from `Lines.Levels`, worked out on hover). Redraws only on
     `ns.Soon`'s update; fonts are restyled only in `Readout.Apply` (settings
     changes).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events

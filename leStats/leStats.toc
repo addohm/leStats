@@ -2,7 +2,7 @@
 ## Title: leStats
 ## Notes: Raid readiness at a glance: the stats that matter for your spec, against a level 63 boss, with anything lacking highlighted.
 ## Author: addohm
-## Version: 0.5.0-dev
+## Version: 0.6.0-dev
 ## SavedVariablesPerCharacter: leStatsCharDB
 
 Build.lua
@@ -11,6 +11,10 @@ Util.lua
 Data\Guides.lua
 Combat.lua
 Profiles.lua
+Lines.lua
 Melee.lua
+Ranged.lua
+Spell.lua
+Tank.lua
 
 UI\Readout.lua

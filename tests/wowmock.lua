@@ -29,6 +29,7 @@ for _, e in ipairs({
 	"SKILL_LINES_CHANGED", "PLAYER_TARGET_CHANGED", "UPDATE_SHAPESHIFT_FORM", "ADDON_RESTRICTION_STATE_CHANGED",
 	"PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED",
 	"PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED", "MASTERY_UPDATE",
+	"UNIT_MAXHEALTH", "UNIT_MAXPOWER",
 }) do KNOWN_EVENTS[e] = true end
 
 local function Permissive(t)
@@ -215,7 +216,46 @@ Enum = {
 		Sword1H = 7, Sword2H = 8, Warglaive = 9, Staff = 10, Unarmed = 13, Generic = 14, Dagger = 15,
 		Thrown = 16, Crossbow = 18, Wand = 19, Fishingpole = 20 },
 }
-function GetCombatRatingBonus(cr) if cr == CR_HIT_MELEE then return M.stats.hitRating end return 0 end
+function GetCombatRatingBonus(cr)
+	if cr == CR_HIT_MELEE then return M.stats.hitRating end
+	if cr == CR_HIT_RANGED then return M.ranged.hitRating end
+	if cr == CR_HIT_SPELL then return M.spell.hitRating end
+	return 0
+end
+-- Ranged, spell and tank stats, as the character sheet reads them; any value may be WM.SECRET.
+M.ranged = { hitRating = 0, hitMod = 0, crit = 5, ap = { 1000, 0, 0 }, haste = 0, quiver = 0 }
+M.spell = { hitRating = 0, hitMod = 0, crit = 5, damage = { 0, 0, 0, 0, 0, 0, 0 }, pen = 0, haste = 0, meleeHaste = 0,
+	healing = 0, regen = { 1, 0.5 }, spirit = 100, intellect = 100, mana = 3000 }
+M.tank = { defense = { 300, 0 }, dodge = 5, parry = 5, block = 0, shield = false, blockValue = 0, armor = 2000, health = 4000 }
+function GetRangedHitModifier() return M.ranged.hitMod end
+function GetRangedCritChance() return M.ranged.crit end
+function UnitRangedAttackPower() return M.ranged.ap[1], M.ranged.ap[2], M.ranged.ap[3] end
+function GetRangedHaste() return M.ranged.haste, M.ranged.quiver end
+function GetSpellHitModifier() return M.spell.hitMod end
+function GetSpellCritChance() return M.spell.crit end
+function GetSpellBonusDamage(school) return M.spell.damage[school] end
+function GetSpellPenetration() return M.spell.pen end
+function UnitSpellHaste() return M.spell.haste end
+function GetMeleeHaste() return M.spell.meleeHaste end
+function GetSpellBonusHealing() return M.spell.healing end
+function GetManaRegen() return M.spell.regen[1], M.spell.regen[2] end
+function UnitStat(_, i)
+	local v = (i == 5 and M.spell.spirit) or (i == 4 and M.spell.intellect) or 50
+	return v, v, 0, 0
+end
+function UnitPowerMax(_, power) if power == 0 then return M.spell.mana end return 100 end
+function UnitDefenseSkill() return M.tank.defense[1], M.tank.defense[2] end
+function GetDodgeChance() return M.tank.dodge end
+function GetParryChance() return M.tank.parry end
+function GetBlockChance() return M.tank.block end
+function GetShieldBlock() return M.tank.blockValue end
+function UnitArmor() return M.tank.armor, M.tank.armor, M.tank.armor, 0 end
+function UnitHealthMax() return M.tank.health end
+-- The classic armor sum, so tests can see which attacker level was asked about.
+C_PaperDollInfo = {
+	OffhandHasShield = function() return M.tank.shield end,
+	GetArmorEffectiveness = function(armor, level) return armor / (armor + 400 + 85 * level) end,
+}
 function GetHitModifier() return M.stats.hitMod end
 function GetCritChance() return M.stats.crit end
 function GetExpertise() return M.stats.expertise, M.stats.expertise, 0 end

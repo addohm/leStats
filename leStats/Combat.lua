@@ -91,3 +91,38 @@ function Combat.Melee(o)
 	if o.crit then r.critHeadroom = r.critCap - o.crit end
 	return r
 end
+
+-- Spell miss against a target, before the player's spell hit: 4% at the same level, a point per
+-- level either side (never below 0), and 17% against a level 63 boss: no 1% that can't be removed
+-- (WoWSims target.go spellMissChance).
+function Combat.SpellMiss(playerLevel, targetLevel)
+	local d = Combat.LevelDiff(playerLevel, targetLevel)
+	if d >= 3 then return 17 end
+	return math.max(0, 4 + d)
+end
+
+-- A target attacking the player from the front (a tank's view).
+--   o = { playerLevel, attackerLevel, defense (rank + modifier), dodge, parry, block }, with dodge,
+--   parry and block as the character sheet gives them (0 when the player can't parry or block).
+-- As Forever's sheet (PaperDollFrameStats.lua, GetEnemyCritChance and the rest) and WoWSims
+-- (target.go, unit.go): the attacker's weapon skill is 5 per level; each point of it over the
+-- player's Defense is 0.04% more crit and 0.04% less miss; each level above the player takes 0.2
+-- off dodge, parry and block; a boss three levels up crushes 15% of the time.
+-- Returns crit, miss, dodge, parry, block, avoidance (miss + dodge + parry + block), crush,
+-- noCrit (the Defense at which it can't crit) and uncrushable (the avoidance at which crits and
+-- crushing blows are off the table: they come after it, in that order).
+function Combat.Defender(o)
+	local d = Combat.LevelDiff(o.playerLevel, o.attackerLevel)
+	local attackerSkill = 5 * (o.playerLevel + d)
+	local function Less(v) return (v and v > 0) and math.max(0, v - 0.2 * d) or 0 end
+	local r = {
+		crit = Clamp(5 + 0.04 * (attackerSkill - o.defense), 0, 100),
+		miss = Clamp(5 - 0.04 * (attackerSkill - o.defense), 0, 100),
+		dodge = Less(o.dodge), parry = Less(o.parry), block = Less(o.block),
+		crush = d >= 3 and 15 or 0,
+		noCrit = attackerSkill + 125, -- 5% / 0.04 per point
+	}
+	r.avoidance = r.miss + r.dodge + r.parry + r.block
+	r.uncrushable = 100 - r.crit
+	return r
+end

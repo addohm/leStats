@@ -1,0 +1,219 @@
+-- leStats: the lines. Each family of stats (Melee.lua, Ranged.lua, Spell.lua, Tank.lua) registers
+-- how to read its stats and make its lines; this reads what the profile needs into one snapshot and
+-- puts the profile's lines together in its order. Shared here: keeping the last readable value of
+-- each stat while the game hides them, and how a value stands against its target.
+local _, ns = ...
+
+local Lines = {}
+ns.Lines = Lines
+
+-- Keeping values ------------------------------------------------------------------------------
+
+-- The last readable value of each stat, for when the game makes them secret.
+local last = {}
+local stale = false
+function Lines.Keep(key, v)
+	local n = ns.Num(v)
+	if n ~= nil then
+		last[key] = n
+		return n
+	end
+	stale = true
+	return last[key]
+end
+
+-- The first value a function returns, kept as above.
+function Lines.Fetch(key, fn, ...)
+	return Lines.Keep(key, (ns.Try(fn, ...)))
+end
+
+-- A yes/no answer from the game, false when it's secret.
+function Lines.Yes(v)
+	if ns.IsSecret(v) then return false end
+	return v == true or v == 1
+end
+
+function Lines.Sum(a, b, c)
+	if a == nil then return nil end
+	return a + (b or 0) + (c or 0)
+end
+
+-- Judging -------------------------------------------------------------------------------------
+
+Lines.EPSILON = 0.005
+
+-- How a value stands against a target it should reach: good at it, near within the amber band
+-- (1%, or the line's own band), bad below.
+function Lines.Reach(value, target, near)
+	if value + Lines.EPSILON >= target then return "good" end
+	if value + (near or 1) >= target then return "near" end
+	return "bad"
+end
+
+-- A guide's target assumes a level 63 boss (and weapon skill at the level's maximum). It moves as
+-- far as the maths' cap does for the real target: 8% hit is 5.5% against a level 61, and 6% with
+-- 305 skill (the owner, 2026-12-08). With no guide target, the cap.
+function Lines.Goal(target, here, base)
+	if not target then return here end
+	return math.max(0, target - (base - here))
+end
+
+-- What's still missing to a goal, as the readout writes it ("  -1.7"), or nothing.
+function Lines.Short(value, goal, fmt)
+	local short = goal - value
+	if short <= Lines.EPSILON then return "" end
+	return ("  -" .. (fmt or "%.1f")):format(short)
+end
+
+function Lines.Pct(v) return ("%.1f%%"):format(v) end
+
+-- The detail text: the parts given, then the profile's note.
+function Lines.Detail(entry, ...)
+	local parts = {}
+	for i = 1, select("#", ...) do
+		local part = select(i, ...)
+		if part then parts[#parts + 1] = part end
+	end
+	if entry.note then parts[#parts + 1] = entry.note end
+	return #parts > 0 and table.concat(parts, ", ") or nil
+end
+
+-- A line: key, label, text (the value as the readout shows it), short (the compact readout's few
+-- characters: Lines.SHORT's prefix and the short text), status ("good", "near", "bad" or "none"),
+-- detail (more words, for chat and tooltips). With no text, "-" and no status.
+Lines.SHORT = {}
+function Lines.Line(key, label, text, status, detail, short)
+	local prefix = Lines.SHORT[key]
+	return { key = key, label = label, text = text or "-", status = text and status or "none", detail = detail,
+		short = prefix and (prefix .. " " .. (text and (short or text) or "-")) or nil }
+end
+
+-- Families ------------------------------------------------------------------------------------
+
+-- Each family: Read(s, profile) adds its stats to the snapshot; make[key](s, entry) makes a line;
+-- levels[key](s, entry, level) gives a tooltip row's text and status against another level.
+local families = {}
+local byKey = {}
+function Lines.Register(family)
+	families[#families + 1] = family
+	for key in pairs(family.make) do byKey[key] = family end
+end
+
+local function Uses(profile, family)
+	for _, e in ipairs(profile.lines) do
+		if family.make[e.key] then return true end
+	end
+	return false
+end
+
+-- Whether a profile shows any line leStats can make yet.
+function Lines.For(profile)
+	for _, e in ipairs(profile and profile.lines or {}) do
+		if byKey[e.key] then return true end
+	end
+	return false
+end
+
+-- What the target counts as: a hostile unit's level, or a boss when there's none (or its level
+-- can't be read).
+local function Target(playerLevel)
+	local level
+	local hostile = Lines.Yes(ns.Try(UnitExists, "target")) and Lines.Yes(ns.Try(UnitCanAttack, "player", "target"))
+	if hostile then level = ns.Num(ns.Try(UnitLevel, "target")) end
+	local effective = ns.Combat.TargetLevel(playerLevel, level)
+	return effective, effective == ns.Combat.BOSS_LEVEL, hostile
+end
+
+-- A snapshot of everything the profile's lines need, read now. Tanks are attacked from the front.
+function Lines.Snapshot(profile)
+	stale = false
+	local s = {}
+	s.playerLevel = Lines.Keep("level", ns.Try(UnitLevel, "player")) or 60
+	s.targetLevel, s.isBoss, s.hostile = Target(s.playerLevel)
+	s.front = profile.role == "tank"
+	for _, family in ipairs(families) do
+		if Uses(profile, family) then family.Read(s, profile) end
+	end
+	s.stale = stale
+	return s
+end
+
+-- The profile's lines for a snapshot, in its order; lines whose family isn't built are left out.
+-- Each line also carries its profile entry (entry) and whether it shows only when turned on
+-- (optional).
+function Lines.Make(s, profile)
+	local out = {}
+	for _, e in ipairs(profile.lines) do
+		local family = byKey[e.key]
+		if family then
+			local line = family.make[e.key](s, e)
+			line.optional = e.shown == false
+			line.entry = e
+			out[#out + 1] = line
+		end
+	end
+	return out
+end
+
+-- A line's rows for its tooltip, from a level 63 boss down to lowest: { level, label, text,
+-- status }; nil for lines that don't change with the level, or with no value to judge. Worked out
+-- when the player hovers, not on every update.
+function Lines.Levels(s, line, lowest)
+	local family = byKey[line.key]
+	local fn = family and family.levels and family.levels[line.key]
+	if not fn then return nil end
+	local boss = ns.Combat.BOSS_LEVEL
+	lowest = math.max(1, math.min(lowest or 60, boss))
+	local rows = {}
+	for level = boss, lowest, -1 do
+		local text, status = fn(s, line.entry or {}, level)
+		if not text then return nil end
+		local label = ("vs %d"):format(level)
+		if level == boss then
+			label = label .. " (boss)"
+		elseif level == s.targetLevel and not s.isBoss then
+			label = label .. " (target)"
+		end
+		rows[#rows + 1] = { level = level, label = label, text = text, status = status }
+	end
+	return rows
+end
+
+-- The header: what the numbers are measured against.
+function Lines.Header(s)
+	if s.isBoss then return ("vs Boss (%d)"):format(s.targetLevel) end
+	return ("vs %d"):format(s.targetLevel)
+end
+
+-- Updating ------------------------------------------------------------------------------------
+
+-- The latest snapshot and lines (nil when the profile has no line leStats can make).
+function Lines.Update()
+	local profile = ns.Profile.data
+	if not Lines.For(profile) then
+		Lines.snapshot, Lines.lines = nil, nil
+		return
+	end
+	Lines.snapshot = Lines.Snapshot(profile)
+	Lines.lines = Lines.Make(Lines.snapshot, profile)
+end
+ns.OnUpdate("lines", Lines.Update)
+
+-- The lines as chat text, for /lestats status.
+local WORDS = { good = "ok", near = "close", bad = "short", none = "" }
+function Lines.Report()
+	ns.Profile.Update()
+	Lines.Update()
+	if not Lines.lines then
+		local p = ns.Profile.data
+		return { p and (p.name .. ": no lines yet.") or "No lines for this class." }
+	end
+	local s = Lines.snapshot
+	local out = { Lines.Header(s) .. (s.stale and " (the game is hiding stats: last readable values)" or "") }
+	for _, l in ipairs(Lines.lines) do
+		local status = l.over and l.status == "bad" and "over" or WORDS[l.status]
+		out[#out + 1] = ("  %s: %s%s%s%s"):format(l.label, l.text, status ~= "" and (" [" .. status .. "]") or "",
+			l.detail and (" - " .. l.detail) or "", l.optional and " (off unless turned on)" or "")
+	end
+	return out
+end
