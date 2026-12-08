@@ -31,7 +31,7 @@ On the Windows PC:
 Rolling back: check out an older commit in the PC's copy and run the script's
 copy steps, or ask for a revert commit on `main` and run the script.
 
-Releases (from step 8 of the plan, as the other addons): bump `## Version`,
+Releases (from step 9 of the plan, as the other addons): bump `## Version`,
 `tools/make_release.py`, commit the zip, tag `v<version>`, upload to CurseForge
 and Wago with LISTING.md's text. Between releases the version is `<next>-dev`.
 

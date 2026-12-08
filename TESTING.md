@@ -12,7 +12,7 @@ On your Protection warrior; the rest where you have the characters.
    with your own points: the tree names and numbers match the talent frame. Then the guide's
    title and the priority.
 3. The readout: the Protection guide's order, `Exp Hit Crit Skill AP Dmg` (Defense and avoidance
-   come with step 5). `/lestats compact`:
+   come with step 6). `/lestats compact`:
    the block says `Protection` top right. Expertise's detail in `/lestats status` adds "parries
    at 14.0", and the crit cap (`/lestats status`) is lower than before: from the front the boss
    also parries and blocks.
@@ -24,6 +24,9 @@ On your Protection warrior; the rest where you have the characters.
 7. A druid, if you have one: Bear form shows `Feral (bear)`, Cat form and caster form the tree's
    profile. A Rogue: Weapon skill against 308.
 8. A hunter, caster or healer: no readout yet; `/lestats status` says `<spec>: no lines yet`.
+9. With weapon skill above your level's maximum (+5 from gear or a racial), the hit target drops
+   with it: at 305, hit is green from 6.0% and expertise reads `/ 6.0` (the guide's 8 and 6.5
+   assume 300).
 
 ## Confirmed
 

@@ -121,7 +121,7 @@ local function Sample()
 	}
 	s.combat = ns.Combat.Melee({ playerLevel = 60, targetLevel = 63, skill = 300, hit = s.hit,
 		expertise = s.expertise, crit = s.crit })
-	s.boss = s.combat
+	s.base = s.combat
 	return s, ns.Melee.Lines(s, ns.Guides.profiles.warrior_arms)
 end
 

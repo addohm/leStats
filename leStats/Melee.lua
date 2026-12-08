@@ -118,9 +118,9 @@ function Melee.Read(profile)
 		expertise = s.expertise, crit = s.crit, dualWield = s.dualWield, front = s.front,
 		glance = glance and glance * 100,
 	})
-	-- The caps against a boss too: the guides' targets are set against one.
-	s.boss = s.isBoss and s.combat or ns.Combat.Melee({ playerLevel = s.playerLevel,
-		targetLevel = ns.Combat.BOSS_LEVEL, skill = skill, dualWield = s.dualWield, front = s.front })
+	-- The caps the guides' numbers assume: a level 63 boss, and weapon skill at the level's maximum.
+	s.base = ns.Combat.Melee({ playerLevel = s.playerLevel, targetLevel = ns.Combat.BOSS_LEVEL,
+		skill = 5 * s.playerLevel, dualWield = s.dualWield, front = s.front })
 	s.stale = stale
 	return s
 end
@@ -139,11 +139,12 @@ end
 
 local function Pct(v) return ("%.1f%%"):format(v) end
 
--- A guide's target is set against a level 63 boss. Against a lower target it drops as far as the
--- cap does there: 8% hit against a boss is 5.5% against a level 61. With no guide target, the cap.
-local function Goal(target, here, boss)
+-- A guide's target assumes a level 63 boss and weapon skill at the level's maximum. It moves as far
+-- as the cap does for the real target and skill: 8% hit is 5.5% against a level 61, and 6% with
+-- 305 skill (the owner, 2026-12-08). With no guide target, the cap.
+local function Goal(target, here, base)
 	if not target then return here end
-	return math.max(0, target - (boss - here))
+	return math.max(0, target - (base - here))
 end
 
 -- The detail text: the parts given, then the profile's note.
@@ -179,7 +180,7 @@ local MAKE = {}
 function MAKE.hit(s, e)
 	if not s.hit then return Line("hit", "Hit") end
 	local c = s.combat
-	local goal = Goal(e.target, c.hitCap, s.boss.hitCap)
+	local goal = Goal(e.target, c.hitCap, s.base.hitCap)
 	local short = goal - s.hit
 	local text = Pct(s.hit) .. (short > EPSILON and ("  -%.1f"):format(short) or "")
 	local cap = math.abs(goal - c.hitCap) > EPSILON and ("guide %.1f%%, cap %.1f%%"):format(goal, c.hitCap)
@@ -193,7 +194,7 @@ end
 function MAKE.expertise(s, e)
 	if not s.expertise then return Line("expertise", "Expertise") end
 	local c = s.combat
-	local goal = Goal(e.target, c.dodgeCap, s.boss.dodgeCap)
+	local goal = Goal(e.target, c.dodgeCap, s.base.dodgeCap)
 	return Line("expertise", "Expertise", ("%.1f / %.1f"):format(s.expertise, goal), Reach(s.expertise, goal),
 		Detail(e, ("dodges gone at %.1f"):format(c.dodgeCap), s.front and ("parries at %.1f"):format(c.parryCap),
 			not e.target and "the guide gives no number"),

@@ -55,8 +55,9 @@ pages, so cross-check every number with the WoWSims maths.
   - `Melee.lua`: reads the melee stats as Forever's character sheet does, keeps
     the last readable value of each while the game hides them (`stale`), and
     makes the profile's melee lines in its order (`key`, `label`, `text`,
-    `status`, `detail`, `optional`). A guide's target is against a boss; against
-    a lower target it drops as far as the maths' cap does (`Goal`).
+    `status`, `detail`, `optional`). A guide's target assumes a boss and skill at
+    the level's maximum (`s.base`); it moves as far as the maths' cap does for the
+    real target and skill (`Goal`).
   - `UI/Readout.lua`: the on-screen block (or one compact line): draws the
     lines, fades, lock and drag, test mode. Redraws only on `ns.Soon`'s update;
     fonts are restyled only in `Readout.Apply` (settings changes).

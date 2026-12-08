@@ -40,6 +40,15 @@ Decided by the owner, 2026-11-30:
 - Name: leStats (repo `addohm/leStats`); folder, `.toc`, title, SavedVariables and frames all
   use it; the slash command is `/lestats`.
 
+Decided by the owner, 2026-12-08:
+
+- **Targets move with weapon skill.** A guide's hit and expertise numbers assume skill at the
+  level's maximum (300): with 305 skill, 8% hit becomes 6% and 6.5% expertise 6.0%, as the maths'
+  caps move. A human with a sword is capped at 6%, not shown short of 8.
+- **Hover tooltips** (the owner's idea): hovering a stat shows its target against each level from
+  63 down, coloured by how the player stands at each; clicks still pass through. Built as step 5,
+  before the other families.
+
 Sources for every number below: the WoWSims Forever engine (`github.com/wowsims/forever`, read
 at commit 0b9749a, 2026-11-29) for the maths, Blizzard's Forever UI code
 (`github.com/Gethe/wow-ui-source`, branch `forever`, 1.60.1 build 71139, commit d9c22e3) for
@@ -185,10 +194,11 @@ or crit suppression). All in percent. From `sim/core/target.go:534-594`,
 - Status colours, muted: green `#5BD16B` at the target, amber `#E6B84D` within 1% of it (the band
   is an option), red `#E05A5A` short of it, neutral `#D8D8D8` for lines with no target.
 - *Don't go over* targets (the crit cap) are green under and red over.
-- A guide's target is set against a level 63 boss. Against a lower-level hostile target it drops
-  as far as the maths' cap does there: 8% hit is 5.5% against a level 61, and 6.5% expertise is
-  5.5%. Lines the guide gives no number (Fury's expertise) use the maths' cap and say "the guide
-  gives no number".
+- A guide's target assumes a level 63 boss and weapon skill at the level's maximum. It moves as
+  far as the maths' cap does for the real target and skill: 8% hit is 5.5% against a level 61,
+  and 6% with 305 skill; 6.5% expertise is 5.5% against a level 61, and 6.0% with 305 skill (the
+  owner, 2026-12-08). Lines the guide gives no number (Fury's expertise) use the maths' cap and
+  say "the guide gives no number".
 - Option: a 6 px status dot before the value instead of colouring the text.
 - Where a value can't be read yet (no weapon, form change mid-way), the line shows `–`.
 
@@ -230,6 +240,23 @@ Damage                   100%
   a smooth 0.2 s fade.
 - Click-through when locked; unlock to drag (a soft blue wash and a tooltip while unlocked);
   scale 0.6-1.6; snapped to whole pixels.
+- **Hover tooltips** (step 5, the owner's idea, 2026-12-08): hovering a stat (a row of the block,
+  a part of the compact line) shows its tooltip while clicks still pass through: the readout takes
+  mouse motion but not clicks (`SetMouseMotionEnabled(true)`, `SetMouseClickEnabled(false)`, as
+  Blizzard's Cooldown Manager does for its tooltips). For stats whose target depends on the
+  target's level (hit, expertise, crit and its cap, the attack table; later spell and ranged hit
+  and Defense), the tooltip lists it per level, coloured by how the player stands:
+
+  ```
+  Hit 6.3%
+  vs 63 (boss)  8.0  -1.7
+  vs 62         6.0  ok
+  vs 61         5.5  ok
+  ```
+
+  The others show their detail (the guide's note, the maths' cap). Options: tooltips on (the
+  default) or off, and the lowest level listed (60 by default, from 63 down); until the settings
+  window, the defaults.
 - **Compact**, the default (the owner, 2026-11-30): one line, e.g. `Hit 8.0  Exp 3.1  Crit 24.7  AP 1252`,
   each part coloured. The block above is the option.
 - Version alone in the UI; the build only in chat (login line, `/lestats help`).
@@ -237,7 +264,7 @@ Damage                   100%
 ### Settings and commands
 
 - Options: look (background, font size, outline, dot or text colour, amber band, scale, compact or block, the crit cap,
-  fade alpha or hide, lock), behaviour (on/off for this character, profile override), per-line
+  fade alpha or hide, lock, tooltips and their lowest level), behaviour (on/off for this character, profile override), per-line
   show boxes, and the Advanced switch, all in leStats' own window. Options → AddOns has a small
   entry (icon, name and version, an Enable box, an "Open leStats" button) that opens it.
 - `/lestats` opens the settings; `/lestats lock | unlock | reset | compact | test | help |
@@ -263,8 +290,8 @@ Damage                   100%
   (`GetCritChance`, the hit modifiers, `GetCombatRatingBonus`, `GetExpertise`, `UnitAttackPower`,
   `UnitDamage`, `UnitDefenseSkill`, `GetDodgeChance`...). Every value is checked with
   `issecretvalue` before any maths. While stats are secret, leStats keeps the last readable
-  values, dims them and adds "(last seen)" to the header (the readout lets clicks through, so
-  it has no tooltip while locked), and catches up when they're readable again. `UnitLevel`, `UnitCanAttack` and `C_SkillInfo` aren't tagged; they're guarded anyway
+  values, dims them and adds "(last seen)" to the header (and to the tooltips, from step 5),
+  and catches up when they're readable again. `UnitLevel`, `UnitCanAttack` and `C_SkillInfo` aren't tagged; they're guarded anyway
   (nil, −1, secret → 63). Never a Lua error.
 - **Events, not timers:** no OnUpdate. Recalculate on `UNIT_STATS`, `UNIT_ATTACK_POWER`,
   `UNIT_RANGED_ATTACK_POWER`, `UNIT_DAMAGE`, `UNIT_RANGEDDAMAGE`, `UNIT_ATTACK_SPEED`,
@@ -313,8 +340,9 @@ Where a guide and the maths disagree (2026-12-08):
 
 - **Fury** now says "hit until 9%" while its own text says 305 weapon skill lowers the cap from 8%
   to 6%. 9% is the Classic figure: the owner ruled 8% on 2026-11-30, and it stays.
-- **Rogues** keep hit at 8% at 308 skill (where specials need 5.7%): the hit past it still helps
-  white swings and poisons, as their notes say.
+- **Rogues** say hit 8% next to weapon skill 308, where specials need 5.7%. The target follows
+  the skill (the owner, 2026-12-08), so it's 5.7% at 308; 17% (poisons) and 27% (white swings)
+  are in the line's note. **Fury's** 8% is 6% at its 305 the same way, as its own text says.
 - **Frost** says "hit until 11-12% (you'll get 5-6 from talents)": 17% in all, as the other
   casters.
 - **Balance** still says "16% chance to miss" next to its 17% cap; 17% is right (no 1% floor in
@@ -433,12 +461,14 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 In commit-sized steps (steps 1 to 4 are done):
 
-5. **The other families:** ranged, spell, healing, tank lines; the in-game check of spell hit
-   talents.
-6. **Settings:** the own window, the Options → AddOns entry, minimap and
-   compartment.
-7. **Advanced mode:** the profile editor, resets, the `*` marker.
-8. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
+5. **Hover tooltips:** each stat's tooltip, clicks still passing through; the per-level list
+   (63 down to 60) for the melee lines (see *Look and feel*).
+6. **The other families:** ranged, spell, healing, tank lines, each with its tooltip and
+   per-level list; the in-game check of spell hit talents.
+7. **Settings:** the own window (with the tooltip options), the Options → AddOns entry, minimap
+   and compartment.
+8. **Advanced mode:** the profile editor, resets, the `*` marker.
+9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
    TESTING.md brought up to date; first release 0.9.0-alpha.
 
 ## Ideas

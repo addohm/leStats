@@ -193,15 +193,16 @@ l = lines()
 check(l.damage.status == "bad", "damage below 100% is red")
 WM.stats.crit, WM.stats.damage = 24.7, 1
 
--- Weapon skill above the maximum shows the modifier and lowers the hit cap; the guide's 8% stays
--- the target (its number as written), and the detail shows both.
+-- Weapon skill above the maximum shows the modifier and lowers the hit cap, and the guide's 8% (set
+-- at 300 skill) with it: 6.3% is enough at 305. Expertise's 6.5% drops to 6.0.
 WM.skillLines[55].modifier = 5
 l = lines()
 check(l.skill.text == "300 (+5) / 300", "skill with a modifier: " .. l.skill.text)
-check(l.hit.status == "good" and l.hit.detail == "guide 8.0%, cap 6.0%", "305 skill: the hit cap is 6%: " .. l.hit.detail)
+check(l.hit.status == "good" and l.hit.detail == "cap 6.0%", "305 skill: the hit cap is 6%: " .. l.hit.detail)
 WM.stats.hitMod = 3.3
 l = lines()
-check(l.hit.status == "bad" and l.hit.text == "6.3%  -1.7", "305 skill: still short of the guide's 8: " .. l.hit.text)
+check(l.hit.status == "good" and l.hit.text == "6.3%", "305 skill: 6.3% is capped: " .. l.hit.text)
+check(l.expertise.text == "3.1 / 6.0", "305 skill: expertise to 6.0: " .. l.expertise.text)
 WM.stats.hitMod = 5.0
 WM.skillLines[55].modifier = 0
 
