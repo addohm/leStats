@@ -508,8 +508,8 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 In commit-sized steps (steps 1 to 8 are done; the in-game check of spell hit talents is in
 TESTING.md):
 
-9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
-   TESTING.md brought up to date; first release 0.9.0-alpha.
+9. **Release kit:** `tools/update_data.cmd/.py` and `tools/make_release.py` (done
+   2026-12-10); `LISTING.md`, art, TESTING.md brought up to date; first release 0.9.0-alpha.
 
 ## Ideas
 

@@ -40,6 +40,18 @@ gen = subprocess.run([sys.executable, str(ROOT / "tools" / "gen_data.py"), "--ch
 if gen.returncode != 0:
     fail("tools/gen_data.py --check: " + (gen.stderr or gen.stdout).strip())
 
+# The updater's reading of WoWSims' spec pages (no network: a sample in their format).
+sys.path.insert(0, str(ROOT / "tools"))
+import update_data  # noqa: E402
+SAMPLE = '''statCaps: (() => { return new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5); })(),
+softCapBreakpoints: (() => { const hit = StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+	breakpoints: [8, 27], capType: StatCapType.TypeSoftCap }); return [hit]; })(),
+tank: new Stats().withPseudoStat(PseudoStat.PseudoStatReducedCritTakenPercent, 5.6),
+caster: new Stats().withPseudoStat(PseudoStat.PseudoStatSchoolHitPercentShadow, 17),'''
+caps = update_data.parse_caps(SAMPLE)
+if caps != {"expertise": 6.5, "hit": 8.0, "defense": 440, "spellHit": 17.0}:
+    fail(f"update_data.parse_caps read {caps}")
+
 folder = ROOT / ADDON
 toc_text = (folder / f"{ADDON}.toc").read_text(encoding="utf-8")
 version = re.search(r"^## Version:\s*(\S+)", toc_text, re.M)

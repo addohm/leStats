@@ -93,12 +93,17 @@ pages, so cross-check every number with the WoWSims maths.
   `tools/gen_data.py` checks it (Forever URLs only, known lines) and writes
   `Data/Guides.lua`; the tests fail if the two differ.
 - `tools/install_forever.cmd`: the owner runs it on the PC (CRLF, see DEPLOY.md).
+- `tools/update_data.cmd` / `.py`: the owner's updater (as leProfit's, in revtunnel's
+  style): pull, compare each spec's WoWSims Forever caps with `guides.json` (it
+  lists, never changes), rebuild `Data/Guides.lua`, test, commit, push, install.
+  Keep it in step with the data. The tests check its `parse_caps` on a sample.
+- `tools/make_release.py`: `release/leStats-<version>.zip` from the committed
+  `leStats/` folder.
 - `TESTING.md`: the in-game checklist for the current build.
 - The standard docs: README, CHANGELOG, DEPLOY, SECURITY, ROADMAP, this file.
 
-Still to come (ROADMAP *Next*): more feature files and `UI/` pages, `tools/`
-(`update_data.cmd/.py`, `make_release.py`), `release/`, `art/`, LISTING.md. Add
-them here as they appear.
+Still to come (ROADMAP *Next*): `release/`, `art/`, LISTING.md. Add them here as
+they appear.
 
 ## Workflow
 

@@ -31,9 +31,25 @@ On the Windows PC:
 Rolling back: check out an older commit in the PC's copy and run the script's
 copy steps, or ask for a revert commit on `main` and run the script.
 
-Releases (from step 9 of the plan, as the other addons): bump `## Version`,
-`tools/make_release.py`, commit the zip, tag `v<version>`, upload to CurseForge
-and Wago with LISTING.md's text. Between releases the version is `<next>-dev`.
+## Checking the guide data
+
+`tools\update_data.cmd` (double-click it on the PC) runs `tools/update_data.py`,
+asking before each change: it pulls, reads each spec's stat caps from the WoWSims
+Forever sim (`ui/specs/<class>/<spec>/spec.ts` on GitHub) and lists where they
+differ from `tools/guides.json` (it changes nothing there: the guides' numbers are
+the defaults), rebuilds `leStats/Data/Guides.lua`, runs the tests (it can set up
+`.venv` with lupa), then offers to commit, push and install. It warns when the
+guides were read more than 30 days ago: Wowhead can't be read by a script, so the
+guides are read again by asking Claude to "check the guides".
+
+## Releases
+
+The owner's pattern, as the other addons: `## Version` bumped in `leStats/leStats.toc`, the
+CHANGELOG's *Unreleased* entries moved under the version, `tools/make_release.py` builds
+`release/leStats-<version>.zip` from the committed `leStats/` folder (no build stamp, no
+LICENSE), the zip committed, the commit tagged `v<version>` and pushed with `--tags`, and the
+zip published on both CurseForge and Wago with LISTING.md's text (no upload key here: the owner
+uploads). Between releases the version is `<next>-dev`.
 
 ## Configuration
 

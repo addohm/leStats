@@ -31,6 +31,8 @@ the game. Details in [DEPLOY.md](DEPLOY.md).
 
 Developing: `python3 -m venv .venv && .venv/bin/pip install lupa`, then
 `.venv/bin/python tests/run_tests.py` runs the checks against a fake client.
+`tools\update_data.cmd` checks the guide data against the WoWSims Forever sim and
+rebuilds it; `python3 tools/make_release.py` builds the release zip (DEPLOY.md).
 
 ## Usage
 
