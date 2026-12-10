@@ -606,10 +606,38 @@ check(f:IsMouseEnabled() and f:GetAlpha() == 1, "unlocked: it takes the mouse an
 f.scripts.OnDragStart(f)
 check(f.dragging, "dragging")
 f.scripts.OnDragStop(f)
-check(ns.db.position[1] == 100 and ns.db.position[2] == 700, "the position is kept in whole units")
-check(f.points[1][1] == "TOPLEFT" and f.points[1][4] == 100 and f.points[1][5] == 700, "placed by its top left corner")
+-- Kept by its top centre in whole units: left 100.4 + half its (even) width, top 699.6.
+check(f.w % 2 == 0, "its width is even, so a whole-unit centre leaves whole-unit edges: " .. f.w)
+local centre = math.floor(100.4 + f.w / 2 + 0.5)
+check(ns.db.position[1] == centre and ns.db.position[2] == 700 and ns.db.position[3] == "TOP",
+	"the position is its top centre, in whole units: " .. tostring(ns.db.position[1]))
+check(f.points[1][1] == "TOP" and f.points[1][4] == centre and f.points[1][5] == 700, "placed by its top centre")
 SlashCmdList.LESTATS("lock")
 check(not f:IsMouseEnabled() and ns.db.locked, "locked again")
+-- It grows from the centre: a longer compact line keeps the same anchor, just wider.
+ns.db.compact = true
+redraw()
+local narrow = f.w
+check(narrow % 2 == 0, "the compact line's width is even too: " .. narrow)
+WM.target = { level = 61, hostile = true }
+redraw()
+check(f.w > narrow and f.w % 2 == 0 and f.points[1][1] == "TOP" and f.points[1][4] == centre,
+	"longer (the target's level shown): wider, from the same centre: " .. narrow .. " to " .. f.w)
+WM.target = nil
+ns.db.compact = false
+redraw()
+-- A position saved before 0.9.1 (its top left corner) becomes its top centre on the first draw,
+-- without moving it.
+ns.db.position = { 100, 700 }
+R.Apply()
+check(ns.db.position[3] == "TOP" and ns.db.position[1] == math.floor(100 + f.w / 2 + 0.5) and ns.db.position[2] == 700,
+	"an old corner position converted: " .. ns.db.position[1])
+check(f.points[1][1] == "TOP" and f.points[1][4] == ns.db.position[1], "and placed by its centre")
+-- No saved place: its top centre a little right of and below the screen's centre.
+R.ResetPosition()
+check(f.points[1][1] == "TOP" and f.points[1][3] == "CENTER", "the starting place is by its top centre too")
+ns.db.position = { centre, 700, "TOP" }
+R.Apply()
 
 -- In combat, unlocking waits; dragging doesn't start.
 WM.Fire("PLAYER_REGEN_DISABLED")

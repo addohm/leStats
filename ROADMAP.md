@@ -252,7 +252,8 @@ Damage                   100%
 - Fade: full opacity in combat or with a hostile target, about 40% otherwise (option, or hide);
   a smooth 0.2 s fade.
 - Click-through when locked; unlock to drag (a soft blue wash and a tooltip while unlocked);
-  scale 0.6-1.6; snapped to whole pixels.
+  scale 0.6-1.6; snapped to whole pixels. Kept by its top centre, so it grows from the centre
+  (the owner, 2026-12-10); its width is always even, so its edges stay on whole pixels.
 - **Hover tooltips** (step 5, the owner's idea, 2026-12-08): hovering a stat (a row of the block,
   a part of the compact line) shows its tooltip while clicks still pass through: the readout takes
   mouse motion but not clicks (`SetMouseMotionEnabled(true)`, `SetMouseClickEnabled(false)`, as

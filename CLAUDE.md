@@ -75,7 +75,8 @@ pages, so cross-check every number with the WoWSims maths.
     healing lines, haste) and `Tank.lua` (Defense, avoidance, block value,
     armor, health).
   - `UI/Readout.lua`: the on-screen block (or one compact line, one text per
-    part): draws the lines, fades, lock and drag, test mode, and the hover
+    part), kept by its top centre (`position = { x, y, "TOP" }`, an even width) so
+    it grows from the centre: draws the lines, fades, lock and drag, test mode, and the hover
     tooltips (a region over each stat that takes mouse movement but not clicks;
     per-level rows from `Lines.Levels`, worked out on hover). Redraws only on
     `ns.Soon`'s update; fonts are restyled only in `Readout.Apply` (settings

@@ -16,7 +16,8 @@ local DEFAULTS = {
 	loginMessage = true, -- the one line in chat at login: the version and build
 	-- The readout (UI/Readout.lua)
 	locked = true,       -- click-through; unlock to drag it
-	position = nil,      -- { x, y }: its top left corner, from the screen's bottom left
+	position = nil,      -- { x, y, "TOP" }: its top centre, from the screen's bottom left (before 0.9.1: { x, y }, its
+	                     -- top left corner, converted on the first draw: UI/Readout.lua)
 	scale = 1,           -- 0.6 to 1.6
 	fontSize = 11,
 	outline = true,      -- a thin outline on the text; false: a shadow

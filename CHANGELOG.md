@@ -6,6 +6,10 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The readout grows from its centre: it's kept by its top centre, so a longer or shorter line grows and shrinks evenly on both sides (the block grows down). A place saved before is converted on the first draw without moving; widths are even so the text stays crisp (2026-12-10, 0.9.1-dev).
+
 ## [0.9.0-alpha] - 2026-12-10
 
 The first alpha: every class and spec's readout against a level 63 boss or the target, with

@@ -3,6 +3,13 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.9.1-dev, 2026-12-10: growing from the centre)
+
+1. After installing (`/reload` is enough), the readout is where you left it.
+2. Target a mob 1-2 levels up (`vs 61` joins the line) or gain a digit: the line grows evenly
+   on both sides; its middle stays put. Drop the target: it shrinks back the same way.
+3. `/lestats unlock`, drag it, `/lock`, `/reload`: same place. The text is crisp, not blurry.
+
 ## Before the first upload (0.9.0-alpha, 2026-12-10)
 
 Steps 4 to 9 haven't been tried in game yet. The lists below have every check; these matter most,

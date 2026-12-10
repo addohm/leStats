@@ -124,26 +124,44 @@ end
 
 -- Position -------------------------------------------------------------------------------------
 
--- Its top left corner, in whole units from the screen's bottom left, so the text stays crisp.
+-- Its top centre, in whole units from the screen's bottom left: as the line gets longer or shorter
+-- it grows and shrinks evenly on both sides (the block grows down). Its width is always even
+-- (Even), so with a whole-unit centre its edges are whole units too and the text stays crisp.
+-- Positions saved before 0.9.1 were its top left corner ({ x, y }); FromCorner converts one once
+-- the readout's width is known, keeping it where it was.
+local function Even(w)
+	w = math.ceil(w)
+	return w + w % 2
+end
+
 local function Place()
 	frame:ClearAllPoints()
 	local pos = ns.db.position
 	if not pos then
-		frame:SetPoint("CENTER", UIParent, "CENTER", 300, -60)
+		frame:SetPoint("TOP", UIParent, "CENTER", 300, -48)
 		return
 	end
+	local point = pos[3] == "TOP" and "TOP" or "TOPLEFT"
 	local pixel = rawget(_G, "PixelUtil")
 	if pixel and pixel.SetPoint then
-		pixel.SetPoint(frame, "TOPLEFT", UIParent, "BOTTOMLEFT", pos[1], pos[2])
+		pixel.SetPoint(frame, point, UIParent, "BOTTOMLEFT", pos[1], pos[2])
 	else
-		frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos[1], pos[2])
+		frame:SetPoint(point, UIParent, "BOTTOMLEFT", pos[1], pos[2])
 	end
 end
 
+local function FromCorner()
+	local pos = ns.db.position
+	local width = ns.Num(frame:GetWidth())
+	if not pos or pos[3] == "TOP" or not width then return end
+	ns.db.position = { math.floor(pos[1] + width / 2 + 0.5), pos[2], "TOP" }
+	Place()
+end
+
 local function SavePosition()
-	local left, top = ns.Num(frame:GetLeft()), ns.Num(frame:GetTop())
-	if not left or not top then return end
-	ns.db.position = { math.floor(left + 0.5), math.floor(top + 0.5) }
+	local left, top, width = ns.Num(frame:GetLeft()), ns.Num(frame:GetTop()), ns.Num(frame:GetWidth())
+	if not left or not top or not width then return end
+	ns.db.position = { math.floor(left + width / 2 + 0.5), math.floor(top + 0.5), "TOP" }
 	Place()
 end
 
@@ -239,7 +257,7 @@ local function DrawCompact(s, lines)
 		if l.short then Add(l.short, COLORS[l.status], l) end
 	end
 	HideParts(n + 1)
-	frame:SetSize(math.max(2 * PAD, x - gap + PAD), ns.db.fontSize + 2 * PAD)
+	frame:SetSize(Even(math.max(2 * PAD, x - gap + PAD)), ns.db.fontSize + 2 * PAD)
 end
 
 local function DrawBlock(s, lines, profileName)
@@ -276,7 +294,7 @@ local function DrawBlock(s, lines, profileName)
 		if w > width then width = w end
 	end
 	HideRows(#lines + 1)
-	frame:SetSize(math.ceil(math.max(MIN_WIDTH, width + 2 * PAD)), (#lines + 1) * rowHeight + 2 * PAD - 4)
+	frame:SetSize(Even(math.max(MIN_WIDTH, width + 2 * PAD)), (#lines + 1) * rowHeight + 2 * PAD - 4)
 end
 
 -- Redraws from the latest lines, with the profile's name. Hidden when there's nothing to show
@@ -299,6 +317,7 @@ function R.Refresh()
 	lines = Visible(lines)
 	drawn = s
 	if ns.db.compact then DrawCompact(s, lines) else DrawBlock(s, lines, profileName) end
+	FromCorner()
 	-- A tooltip open over a stat follows the new numbers.
 	if hovered and GameTooltip:IsOwned(hovered) then ShowTooltip(hovered) end
 	FadeTo(WantedAlpha(s.hostile))
