@@ -35,6 +35,9 @@ ns.Window.Page({
 		stack:Add(UI.OptionCheck(stack.inner, "Use my class colour for this window",
 			function() return ns.db.classColour end, Setter(function(v) ns.db.classColour = v end),
 			{ "Class colour", "The window's edge, its rules and the selected tab take your class colour instead of gold." }))
+		stack:Add(UI.OptionCheck(stack.inner, "Advanced mode: set your own targets",
+			function() return ns.db.advanced end, Setter(function(v) ns.db.advanced = v end),
+			{ "Advanced mode", "Adds the Targets tab, where you set your own target for any stat, per spec, instead of the guide's. Off, the guides' targets are used again; yours are kept for when you turn it back on." }))
 
 		stack:Add(UI.OptionHeading(stack.inner, "Troubleshooting"))
 		stack:Add(UI.OptionButton(stack.inner, "Every setting, for this character", "Reset all settings",
@@ -44,7 +47,7 @@ ns.Window.Page({
 		stack:Add(UI.OptionHeading(stack.inner, "Chat commands"))
 		stack:Add(UI.OptionText(stack.inner,
 			GOLD .. "/lestats|r opens or closes this window; " .. GOLD .. "/lestats general|r, " .. GOLD .. "readout|r, "
-			.. GOLD .. "lines|r open a tab.\n"
+			.. GOLD .. "lines|r, " .. GOLD .. "targets|r open a tab.\n"
 			.. GOLD .. "/lestats lock|r, " .. GOLD .. "unlock|r, " .. GOLD .. "compact|r, " .. GOLD .. "test|r, "
 			.. GOLD .. "reset|r: the readout. " .. GOLD .. "/lestats profile <name>|r pins a spec, "
 			.. GOLD .. "auto|r follows your talents.\n"
@@ -57,7 +60,7 @@ ns.Window.Page({
 	end,
 	defaults = function()
 		local d = ns.DEFAULTS
-		ns.db.enabled, ns.db.loginMessage, ns.db.classColour = d.enabled, d.loginMessage, d.classColour
+		ns.db.enabled, ns.db.loginMessage, ns.db.classColour, ns.db.advanced = d.enabled, d.loginMessage, d.classColour, d.advanced
 		ns.db.minimap.hide = d.minimap.hide
 	end,
 })

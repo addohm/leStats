@@ -174,8 +174,45 @@ function Lines.Move(profile, key, dir)
 	return true
 end
 
+-- Targets the player tunes (advanced mode) ----------------------------------------------------
+
+-- The lines that have a target to tune, and how their numbers are written.
+Lines.TARGETS = { hit = "%.1f", expertise = "%.1f", skill = "%d", rangedHit = "%.1f", rangedSkill = "%d",
+	spellHit = "%.1f", defense = "%d", avoidance = "%.1f" }
+
+-- A target as the window writes it ("8.0", "440").
+function Lines.FormatTarget(key, v)
+	return (Lines.TARGETS[key] or "%s"):format(v)
+end
+
+-- The player's target for a line of a profile (ns.db.tuned[profile key][line key], against a level
+-- 63 boss like the guide's), or nil. Only while advanced mode is on: off, the guides' numbers
+-- rule, and the tuned ones wait for it to come back on.
+function Lines.Tuned(profile, key)
+	if not (ns.db and ns.db.advanced) then return nil end
+	local t = ns.db.tuned[profile.key]
+	return t and t[key]
+end
+
+-- Sets (or with nil, clears) the player's target for a line.
+function Lines.SetTuned(profile, key, value)
+	local t = ns.db.tuned[profile.key] or {}
+	t[key] = value
+	ns.db.tuned[profile.key] = next(t) and t or nil
+end
+
+-- A line's label without a snapshot (for a spec that isn't in use): its maker, given nothing.
+function Lines.Label(key)
+	local family = byKey[key]
+	local ok, line = pcall(family and family.make[key] or error, {}, {})
+	return ok and line.label or key
+end
+
+local STAR = "|cff7A7A7A*|r"
+
 -- The profile's lines for a snapshot, in the player's order (Lines.Entries); lines whose family
--- isn't built are left out.
+-- isn't built are left out. A line with the player's own target says so: a dim * after its label
+-- (Readout.lua) and short text, and the guide's number in its detail.
 -- Each line also carries its profile entry (entry) and whether it shows only when turned on
 -- (optional).
 function Lines.Make(s, profile)
@@ -183,9 +220,21 @@ function Lines.Make(s, profile)
 	for _, e in ipairs(Lines.Entries(profile)) do
 		local family = byKey[e.key]
 		if family then
-			local line = family.make[e.key](s, e)
+			local tuned = Lines.Tuned(profile, e.key)
+			local entry = e
+			if tuned then
+				entry = { key = e.key, target = tuned, shown = e.shown, note = e.note, tuned = true }
+			end
+			local line = family.make[e.key](s, entry)
 			line.optional = e.shown == false
-			line.entry = e
+			line.entry = entry
+			if tuned then
+				line.tuned = true
+				local guide = e.target and Lines.FormatTarget(e.key, e.target) or "none"
+				line.detail = (line.detail and (line.detail .. ", ") or "") .. "your own target (the guide's: " .. guide .. ")"
+				local prefix = Lines.SHORT[e.key]
+				if prefix and line.short then line.short = prefix .. STAR .. line.short:sub(#prefix + 1) end
+			end
 			out[#out + 1] = line
 		end
 	end
@@ -268,7 +317,7 @@ function Lines.Report()
 	local out = { Lines.Header(s) .. (s.stale and " (the game is hiding stats: last readable values)" or "") }
 	for _, l in ipairs(Lines.lines) do
 		local status = l.over and l.status == "bad" and "over" or WORDS[l.status]
-		out[#out + 1] = ("  %s: %s%s%s%s"):format(l.label, l.text, status ~= "" and (" [" .. status .. "]") or "",
+		out[#out + 1] = ("  %s%s: %s%s%s%s"):format(l.label, l.tuned and "*" or "", l.text, status ~= "" and (" [" .. status .. "]") or "",
 			l.detail and (" - " .. l.detail) or "", Lines.Shown(l) and "" or " (not shown)")
 	end
 	return out

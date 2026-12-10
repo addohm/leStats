@@ -32,6 +32,8 @@ local DEFAULTS = {
 	                                           -- the crit cap beside crit
 	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
 	order = {},          -- per profile key: its line keys in the player's order (the Lines tab); none: the guide's
+	advanced = false,    -- advanced mode: the Targets tab, and the player's own targets in use
+	tuned = {},          -- per profile key, per line key: the player's own target, vs a level 63 boss
 	tooltips = true,     -- hovering a stat shows its tooltip (clicks still go through)
 	tooltipLowest = 60,  -- the tooltips list each level from 63 down to this one
 	-- The options window (UI/Window.lua, UI/Pages.lua) and the minimap button (UI/Minimap.lua)
@@ -242,7 +244,7 @@ end
 
 local function Help()
 	ns.Print(ns.Version(true))
-	ns.Print("/lestats - open or close the options window (/lestats general, readout or lines opens a tab)")
+	ns.Print("/lestats - open or close the options window (/lestats general, readout, lines or targets opens a tab)")
 	ns.Print("/lestats help - this list")
 	ns.Print("/lestats on, off - turn leStats on or off for this character")
 	ns.Print("/lestats minimap - show or hide the minimap button")
@@ -351,6 +353,12 @@ SlashCmdList.LESTATS = function(msg)
 		ns.Window.Toggle()
 	elseif cmd == "general" or cmd == "readout" or cmd == "lines" then
 		ns.Window.Show(cmd)
+	elseif cmd == "targets" then
+		if ns.db.advanced then
+			ns.Window.Show("targets")
+		else
+			ns.Print("the Targets tab is for advanced mode: turn it on in the General tab.")
+		end
 	elseif cmd == "help" then
 		Help()
 	elseif cmd == "on" or cmd == "off" then

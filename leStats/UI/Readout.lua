@@ -61,7 +61,7 @@ local function ShowTooltip(region)
 	GameTooltip:SetOwner(region, "ANCHOR_TOP")
 	local lr, lg, lb = Hex(COLORS.none)
 	local vr, vg, vb = Hex(COLORS[l.status])
-	GameTooltip:AddDoubleLine(l.label .. (s.stale and " (last seen)" or ""), l.text, lr, lg, lb, vr, vg, vb)
+	GameTooltip:AddDoubleLine(l.label .. (l.tuned and " *" or "") .. (s.stale and " (last seen)" or ""), l.text, lr, lg, lb, vr, vg, vb)
 	local ar, ag, ab = Hex(LABEL)
 	for _, row in ipairs(ns.Lines.Levels(s, l, ns.db.tooltipLowest) or {}) do
 		local r, g, b = Hex(COLORS[row.status])
@@ -257,7 +257,7 @@ local function DrawBlock(s, lines, profileName)
 		row.label:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
 		row.value:ClearAllPoints()
 		row.value:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, y)
-		row.label:SetText(l.label)
+		row.label:SetText(l.label .. (l.tuned and ("|cff%s *|r"):format(DIM) or "")) -- * : the player's own target
 		row.value:SetText(l.text)
 		if ns.db.dots then
 			SetColor(row.value, COLORS.none)

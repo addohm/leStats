@@ -217,17 +217,18 @@ or crit suppression). All in percent. From `sim/core/target.go:534-594`,
 
 ### Advanced mode
 
-- Off by default: the readout uses the guide's defaults and the settings show only the look and
-  behaviour options.
-- On, the settings gain a **Profile** page for the spec in use (and a picker for the others):
-  - for lines with a target, an edit box with the guide's value beside it (`guide 8.0`) and a
-    **Reset** for that line;
+- Off by default: the readout uses the guide's defaults. The switch is on the General tab.
+- On, the window gains a **Targets** tab for the spec in use (and a picker for the others):
+  - for lines with a target, an edit box (empty: the guide's) with the guide's value beside it
+    (`guide 8.0`, or `guide: none (the cap)`) and a **Reset** for that line;
   - **Reset this spec** and **Reset all specs**, each asking first;
-  - the guide's title, date and link (a copy box: addons can't open a browser).
-- A tuned target puts a small dim `*` after its label on the readout, so it's clear the player
-  is off the guide. The settings window shows the guide value beside it.
+  - the guide's title, dates and link (a copy box: addons can't open a browser).
+- A player's target is set like a guide's: against a level 63 boss with weapon skill at the
+  level's maximum, so it moves with the target's level and skill the same way (`Lines.Goal`).
+- A tuned target puts a small dim `*` after its label on the readout (and in `/lestats status`);
+  its detail gives the guide's number.
 - Only what the player changed is saved; untouched lines follow the guide data, so a guide
-  update reaches them automatically.
+  update reaches them automatically. Turned off, the guides' targets rule and the player's wait.
 
 ### Look and feel
 
@@ -292,9 +293,9 @@ Damage                   100%
 
 ### Saved data
 
-- `leStatsCharDB` (SavedVariablesPerCharacter): look, position, the profile override, and the
-  player's changes per profile (`tuned[profile][line] = { target, shown, order }`), plus a
-  `version` field for later migrations.
+- `leStatsCharDB` (SavedVariablesPerCharacter): look, position, the profile override, the lines
+  shown (`show[line]`), each spec's order (`order[profile]`) and its own targets
+  (`tuned[profile][line]`, advanced mode), plus a `version` field for later migrations.
 - Defaults live in `ns.DEFAULTS` and the guide data; `CopyDefaults` fills in what's missing.
 
 ### Forever rules it keeps to
@@ -472,6 +473,11 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Step 8, advanced mode (2026-12-10, 0.8.0-dev): the switch on the General tab; the Targets tab
+  (`UI/Targets.lua`: a spec picker, the guide's title, dates and link to copy, a box per line with
+  a target and the guide's number beside it, Reset per line, Reset this spec and Reset all specs,
+  asking first); `Lines.Tuned`, `SetTuned`, `ns.db.tuned`; the dim `*`. Tabs can now come and go
+  (`shown`).
 - Reordering (2026-12-10, 0.7.1-dev): up and down arrows per line on the Lines tab, the order
   saved per spec (`Lines.Entries`, `Lines.Move`); Defaults restores the guides' order.
 - Step 7, the settings (2026-12-08, 0.7.0-dev): leStats' own window in the house style
@@ -499,10 +505,9 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-In commit-sized steps (steps 1 to 7 are done; the in-game check of spell hit talents is in
+In commit-sized steps (steps 1 to 8 are done; the in-game check of spell hit talents is in
 TESTING.md):
 
-8. **Advanced mode:** tuning each spec's targets (the profile editor), resets, the `*` marker.
 9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
    TESTING.md brought up to date; first release 0.9.0-alpha.
 

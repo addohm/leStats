@@ -19,7 +19,7 @@ guide's lines, order and targets:
 - tanks: Defense (440 against a boss), avoidance, plus their melee lines, measured
   from the front, where the boss also parries and blocks.
 
-Advanced mode, to tune each spec's targets, comes next. The design is in
+Advanced mode lets you set your own targets; the first release comes next. The design is in
 [ROADMAP.md](ROADMAP.md).
 
 ## Getting started
@@ -75,7 +75,13 @@ details. Clicks still go through the readout to the world.
   target, with its details
 - `/lestats perf`: what its work has cost since login; `/lestats perf reset` clears it
 
-Planned: advanced mode, to tune each spec's targets. See ROADMAP.md for the full plan.
+**Advanced mode** (a switch on the General tab) adds a **Targets** tab: your own target for any
+stat that has one, per spec, with the guide's number beside it and a Reset for each, or for the
+whole spec or every spec. Like the guides', your target is against a level 63 boss and moves with
+your target's level and weapon skill. A dim `*` marks it on the readout. Turned off, the guides'
+targets are used again and yours are kept. `/lestats targets` opens the tab.
+
+See ROADMAP.md for the full plan.
 
 ## Docs
 

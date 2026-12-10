@@ -16,9 +16,10 @@ WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
-(profiles), 5 (hover tooltips), 6 (the other families) and 7 (the options window)
-are done: every spec has a profile picked from the talents and sees its lines on
-screen, each with a tooltip, and the options have their own window. Discuss any change to the plan with the
+(profiles), 5 (hover tooltips), 6 (the other families), 7 (the options window)
+and 8 (advanced mode) are done: every spec has a profile picked from the talents
+and sees its lines on screen, each with a tooltip; the options have their own
+window, and advanced mode tunes targets. Step 9, the release kit, is left. Discuss any change to the plan with the
 owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -62,8 +63,9 @@ pages, so cross-check every number with the WoWSims maths.
     stat while the game hides them (`Keep`, `Fetch`, `stale`), makes the
     profile's lines in its order (`key`, `label`, `text`, `short`, `status`,
     `detail`, `optional`, `entry`; in the player's order per spec, `Entries`,
-    `Move`, `ns.db.order`), the tooltip rows (`Levels`, 63 down to the player's
-    lowest level), the header and `/lestats status`. A guide's target
+    `Move`, `ns.db.order`; the player's own targets in advanced mode, `Tuned`,
+    `SetTuned`, `ns.db.tuned`, marked `tuned`), the tooltip rows (`Levels`, 63
+    down to the player's lowest level), the header and `/lestats status`. A guide's target
     assumes a boss and skill at the level's maximum; it moves as far as the
     maths' cap does for the real target and skill (`Goal`).
   - The families, as Forever's character sheet reads them: `Melee.lua` (hit,
@@ -80,8 +82,9 @@ pages, so cross-check every number with the WoWSims maths.
   - The options window, in the house style (as Lecdm's): `UI/Theme.lua` (gold
     or class colour), `UI/Widgets.lua` (option rows and `UI.Stack`),
     `UI/Window.lua` (tabs, Defaults, resize, the Options → AddOns entry),
-    `UI/Pages.lua` (General, Readout, Lines), `UI/Minimap.lua` (the minimap
-    button and the addon compartment).
+    `UI/Pages.lua` (General, Readout, Lines), `UI/Targets.lua` (the Targets
+    tab, there only in advanced mode: a page's `shown`), `UI/Minimap.lua` (the
+    minimap button and the addon compartment).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events
   from Forever's API docs only, secret values that error when touched),
   `smoke.lua` (the scenarios).

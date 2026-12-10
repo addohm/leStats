@@ -17,7 +17,8 @@ local tabButtons = {}
 local pages, pageOrder = {}, {}
 local current
 
--- def: { id, label, order, build(panel), refresh(panel), defaults() (optional) }.
+-- def: { id, label, order, build(panel), refresh(panel), defaults() (optional), shown() (optional:
+-- the tab is there only while it returns true, as the Targets tab in advanced mode) }.
 function Window.AddPage(def)
 	pages[def.id] = def
 	pageOrder[#pageOrder + 1] = def
@@ -25,12 +26,13 @@ function Window.AddPage(def)
 end
 
 -- A page of option rows: def = { id, label, order, note, fill(stack, panel), refresh(panel)
--- (default: sync the rows), defaults }.
+-- (default: sync the rows), defaults, shown }.
 function Window.Page(def)
 	Window.AddPage({
 		id = def.id,
 		label = def.label,
 		order = def.order,
+		shown = def.shown,
 		build = function(panel)
 			local top = 0
 			if def.note then
@@ -88,8 +90,30 @@ local function PaintTabs()
 	end
 end
 
+local function Visible(def)
+	return def.shown == nil or def.shown()
+end
+
+-- The tabs that are there now, side by side from the left.
+local function LayoutTabs()
+	local x = 12
+	for _, def in ipairs(pageOrder) do
+		local b = tabButtons[def.id]
+		if b then
+			local on = Visible(def)
+			b:SetShown(on)
+			if on then
+				b:ClearAllPoints()
+				b:SetPoint("TOPLEFT", x, TABS_Y)
+				x = x + b:GetWidth() + 2
+			end
+		end
+	end
+end
+
 function Window.Select(id)
-	if not pages[id] then id = pageOrder[1].id end
+	if not pages[id] or not Visible(pages[id]) then id = pageOrder[1].id end
+	LayoutTabs()
 	current = id
 	ns.db.window.tab = id
 	for _, def in ipairs(pageOrder) do
@@ -110,6 +134,9 @@ end
 
 function Window.Refresh()
 	if not frame or not frame:IsShown() or not current then return end
+	-- A tab that's gone (advanced mode turned off) takes the window back to the first.
+	if not Visible(pages[current]) then return Window.Select(pageOrder[1].id) end
+	LayoutTabs()
 	local def = pages[current]
 	if def.refresh and def.panel.built then def.refresh(def.panel) end
 end
@@ -295,10 +322,12 @@ function Window.RunDefaults()
 	if def and def.defaults then ns.Set(def.defaults) end
 end
 
--- The pages' ids, in tab order.
+-- The ids of the tabs that are there now, in order.
 function Window.PageIds()
 	local ids = {}
-	for i, def in ipairs(pageOrder) do ids[i] = def.id end
+	for _, def in ipairs(pageOrder) do
+		if Visible(def) then ids[#ids + 1] = def.id end
+	end
 	return ids
 end
 

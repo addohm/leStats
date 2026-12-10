@@ -3,6 +3,24 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.8.0-dev, 2026-12-10: advanced mode)
+
+The `.toc` changed (a new file): fully restart the game after installing.
+
+1. No Targets tab at first; `/lestats targets` says to turn on advanced mode. Tick Advanced mode
+   on the General tab: a Targets tab appears after Lines.
+2. Targets: Spec shows your spec `(in use)`; the guide's title and dates; click the link box:
+   the link is selected, Ctrl+C copies it (typing over it puts it back).
+3. Each line with a target: an empty box, `guide 440` (or `guide: none (the cap)`), Reset greyed.
+   Type a number, Enter: the box shows it, Reset lights up, the readout measures against it and
+   the line has a dim `*` (compact and block); its tooltip's levels move from it.
+4. Letters and Enter: chat says it isn't a target. An empty box and Enter, or Reset: the guide's.
+5. Spec: another spec shows its own lines and targets; yours for it don't touch the readout.
+6. Reset this spec / Reset all specs: each asks first, then clears.
+7. Untick Advanced mode: the tab goes (the window goes back to General if it was on it), the
+   readout uses the guides' targets, no `*`. Tick it again: your targets are back.
+8. `/reload`: your targets stay.
+
 ## To check (0.7.1-dev, 2026-12-10: reordering)
 
 1. `/lestats lines`: each line has ↑ and ↓ beside its box; the first has no ↑, the last no ↓.

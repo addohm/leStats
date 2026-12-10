@@ -971,6 +971,101 @@ check(order():find("^expertise"), "and happens when it ends")
 ns.db.order = {}
 redraw()
 
+-- Advanced mode: the Targets tab, your own target per line per spec.
+local function has(list, v) for _, x in ipairs(list) do if x == v then return true end end return false end
+check(not has(W.PageIds(), "targets"), "no Targets tab until advanced mode")
+WM.ClearPrinted()
+SlashCmdList.LESTATS("targets")
+check(WM.Printed("for advanced mode"), "/lestats targets says how to get it")
+W.Select("general")
+tick(row("Advanced mode"))
+check(ns.db.advanced and has(W.PageIds(), "targets"), "advanced mode: the Targets tab")
+SlashCmdList.LESTATS("targets")
+check(ns.db.window.tab == "targets", "/lestats targets opens it")
+local function targetRow(label)
+	local panel = W.CurrentPanel()
+	for i = panel.fixed + 1, #panel.stack.rows do
+		local r = panel.stack.rows[i]
+		if r.box and r.label and r.label:GetText() == label then return r end
+	end
+	error("no target row '" .. label .. "'", 2)
+end
+local function enter(r, text)
+	r.box:SetText(text)
+	r.box.scripts.OnEnterPressed(r.box)
+	WM.RunTimers()
+end
+check(W.TargetsSpec().key == "warrior_arms", "the spec in use to start")
+check(targetRow("Hit").guide:GetText() == "guide 8.0" and targetRow("Expertise").guide:GetText() == "guide 6.5"
+	and targetRow("Weapon skill").guide:GetText():find("none"), "each line's guide number")
+check(not targetRow("Hit").reset:IsEnabled(), "nothing to reset yet")
+local link
+for _, r in ipairs(W.CurrentPanel().stack.rows) do if r.box and not r.label then link = r.box:GetText() end end
+check(link == ns.Guides.profiles.warrior_arms.guide.url, "the guide's link to copy: " .. tostring(link))
+-- Your own hit target: 7 against a boss.
+enter(targetRow("Hit"), "7")
+check(ns.db.tuned.warrior_arms.hit == 7 and targetRow("Hit").box:GetText() == "7.0" and targetRow("Hit").reset:IsEnabled(), "hit's target is 7")
+l = lines()
+check(l.hit.tuned and l.hit.text == "6.3%  -0.7" and l.hit.status == "near", "the readout measures against it: " .. l.hit.text)
+check(l.hit.detail:find("your own target %(the guide's: 8.0%)"), "the detail says so: " .. l.hit.detail)
+check(compact()[1].text == "Hit|cff7A7A7A*|r 6.3", "a dim * on the compact line: " .. compact()[1].text)
+rows = ns.Lines.Levels(ns.Lines.snapshot, l.hit, 60)
+check(rows[1].text == "7.0  -0.7" and rows[2].text == "5.0  ok", "the tooltip's levels move from it: " .. rows[2].text)
+ns.db.compact = false
+redraw()
+check(drawn()[1].label == "Hit|cff7A7A7A *|r", "and in the block: " .. drawn()[1].label)
+ns.db.compact = true
+WM.ClearPrinted()
+SlashCmdList.LESTATS("status")
+check(WM.Printed("  Hit%*: 6.3%%"), "status marks it")
+-- Not a number: refused; empty: the guide's again; Reset too.
+WM.ClearPrinted()
+enter(targetRow("Expertise"), "lots")
+check(WM.Printed("isn't a target") and not ns.db.tuned.warrior_arms.expertise, "not a number: refused")
+enter(targetRow("Expertise"), "5")
+enter(targetRow("Expertise"), "")
+check(ns.db.tuned.warrior_arms.expertise == nil, "an empty box: the guide's")
+click(targetRow("Hit").reset)
+WM.RunTimers()
+check(ns.db.tuned.warrior_arms == nil and not lines().hit.tuned, "Reset: the guide's, and nothing kept for the spec")
+-- Another spec: its own targets.
+enter(targetRow("Hit"), "7")
+click(row("Spec").next)
+check(W.TargetsSpec().key == "warrior_fury" and targetRow("Weapon skill").guide:GetText() == "guide 305", "Fury's targets")
+enter(targetRow("Expertise"), "5")
+check(ns.db.tuned.warrior_fury.expertise == 5 and ns.db.tuned.warrior_arms.hit == 7, "Fury's own, Arms' kept")
+check(not lines().expertise.tuned, "the readout (Arms) isn't touched by Fury's")
+-- The resets ask first; this spec is the one shown.
+click(row("Every target of this spec").button)
+check(WM.popup == "LESTATS_RESET_SPEC", "Reset this spec asks")
+StaticPopupDialogs.LESTATS_RESET_SPEC.OnAccept()
+WM.RunTimers()
+check(ns.db.tuned.warrior_fury == nil and ns.db.tuned.warrior_arms.hit == 7, "Fury's reset, Arms' kept")
+-- Advanced off: the guides' targets rule, yours are kept; the tab goes.
+W.Select("general")
+tick(row("Advanced mode"))
+check(not lines().hit.tuned and ns.db.tuned.warrior_arms.hit == 7 and not has(W.PageIds(), "targets"), "off: the guide's, yours kept")
+tick(row("Advanced mode"))
+check(lines().hit.tuned, "on again: yours")
+SlashCmdList.LESTATS("targets")
+W.Refresh()
+-- In combat a target waits.
+WM.Fire("PLAYER_REGEN_DISABLED")
+click(row("Spec").prev)
+enter(targetRow("Hit"), "6")
+check(ns.db.tuned.warrior_arms.hit == 7, "a target in combat waits")
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+check(ns.db.tuned.warrior_arms.hit == 6, "and is set when it ends")
+click(row("Every target of every spec").button)
+StaticPopupDialogs.LESTATS_RESET_ALL_SPECS.OnAccept()
+WM.RunTimers()
+check(next(ns.db.tuned) == nil, "Reset all specs")
+-- Leaving advanced mode on the Targets tab takes the window back to General.
+ns.db.advanced = false
+W.Refresh()
+check(ns.db.window.tab == "general", "the Targets tab gone: back to General")
+
 -- The minimap button and the addon compartment: click for the window, right-click to lock.
 W.Hide()
 leStatsMinimapButton.scripts.OnClick(leStatsMinimapButton, "LeftButton")
