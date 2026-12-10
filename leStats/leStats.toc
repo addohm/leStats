@@ -4,7 +4,7 @@
 ## Author: addohm
 ## Version: 0.8.0-dev
 ## SavedVariablesPerCharacter: leStatsCharDB
-## IconTexture: Interface\Icons\INV_SideTab_Stats_c60
+## IconTexture: Interface\AddOns\leStats\Media\Icon
 ## AddonCompartmentFunc: leStats_OnAddonCompartmentClick
 
 Build.lua

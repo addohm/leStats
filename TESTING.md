@@ -3,6 +3,12 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.8.0-dev, 2026-12-10: the icon)
+
+1. After installing, fully restart the game (a new file, the icon). The AddOns list, the addon
+   compartment, the minimap button and the options window's title show leStats' icon (three
+   bars: green, amber, red, and a gold line), not the Stats tab's.
+
 ## To check (0.8.0-dev, 2026-12-10: advanced mode)
 
 The `.toc` changed (a new file): fully restart the game after installing.

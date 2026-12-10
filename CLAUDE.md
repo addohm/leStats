@@ -102,8 +102,13 @@ pages, so cross-check every number with the WoWSims maths.
 - `TESTING.md`: the in-game checklist for the current build.
 - The standard docs: README, CHANGELOG, DEPLOY, SECURITY, ROADMAP, this file.
 
-Still to come (ROADMAP *Next*): `release/`, `art/`, LISTING.md. Add them here as
-they appear.
+- `art/make_logo.py`: draws the icon (`art/lestats-icon-<size>.png`, and the game's
+  `leStats/Media/Icon.tga`) and the listing banner (`art/lestats-banner.png`); needs
+  Pillow and the Inter fonts in `.scratch/fonts`. Don't open the rendered images to
+  check them: sample pixels instead.
+
+Still to come (ROADMAP *Next*): `release/`, LISTING.md. Add them here as they
+appear.
 
 ## Workflow
 

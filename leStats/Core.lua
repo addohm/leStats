@@ -3,9 +3,8 @@
 -- next frame, however many arrive at once, so a gear swap or a buff never costs more than one.
 local ADDON, ns = ...
 
--- The icon for the window, the minimap button and the AddOns list: the character sheet's own Stats
--- tab icon, until leStats has its art (the release kit).
-ns.ICON = "Interface\\Icons\\INV_SideTab_Stats_c60"
+-- The icon for the window, the minimap button and the AddOns list (art/make_logo.py draws it).
+ns.ICON = "Interface\\AddOns\\leStats\\Media\\Icon"
 
 -- The saved settings' layout. Bump it when a later version moves or renames a setting, and carry
 -- the old one over in Migrate.
