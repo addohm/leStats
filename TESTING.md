@@ -3,6 +3,16 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## To check (0.7.1-dev, 2026-12-10: reordering)
+
+1. `/lestats lines`: each line has ↑ and ↓ beside its box; the first has no ↑, the last no ↓.
+2. On Protection, ↑ on Expertise: the readout reads `Def ... Exp ... Avoid ...` at once, and
+   the tab shows the new order. `/reload`: it stays.
+3. Pin Fury (the Profile picker): its order is the guide's; back to From your talents:
+   Protection's order is still yours.
+4. Defaults on the Lines tab: the guide's order again.
+5. In combat, ↑ says it will happen when combat ends, and it does.
+
 ## To check (0.7.0-dev, 2026-12-08: the options window)
 
 The `.toc` changed (new files, the icon): fully restart the game after installing.

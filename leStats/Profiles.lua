@@ -8,6 +8,9 @@ local _, ns = ...
 local Profile = {}
 ns.Profile = Profile
 
+-- Each profile knows its own key (the player's line order is saved by it).
+for key, p in pairs(ns.Guides.profiles) do p.key = key end
+
 -- GetShapeshiftFormID in Bear and Dire Bear Form (DRUID_BEAR_FORM is 8 on Forever, 5 elsewhere).
 local BEAR_FORMS = { [5] = true, [8] = true }
 

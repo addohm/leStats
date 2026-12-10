@@ -49,6 +49,12 @@ Decided by the owner, 2026-12-08:
   63 down, coloured by how the player stands at each; clicks still pass through. Built as step 5,
   before the other families.
 
+Decided by the owner, 2026-12-10:
+
+- **Every player can reorder the stats**, not only in advanced mode: up and down arrows beside each
+  line's show box on the Lines tab, the order saved per spec; the tab's Defaults puts the guides'
+  order back. Advanced mode is left with tuning targets.
+
 Sources for every number below: the WoWSims Forever engine (`github.com/wowsims/forever`, read
 at commit 0b9749a, 2026-11-29) for the maths, Blizzard's Forever UI code
 (`github.com/Gethe/wow-ui-source`, branch `forever`, 1.60.1 build 71139, commit d9c22e3) for
@@ -214,7 +220,6 @@ or crit suppression). All in percent. From `sim/core/target.go:534-594`,
 - Off by default: the readout uses the guide's defaults and the settings show only the look and
   behaviour options.
 - On, the settings gain a **Profile** page for the spec in use (and a picker for the others):
-  - every line with a show box and up/down to reorder;
   - for lines with a target, an edit box with the guide's value beside it (`guide 8.0`) and a
     **Reset** for that line;
   - **Reset this spec** and **Reset all specs**, each asking first;
@@ -271,7 +276,9 @@ Damage                   100%
 ### Settings and commands
 
 - Per-line show boxes (step 7): a line on by default can be hidden, one off by default turned on
-  (`show[key]` false or true, per character); advanced mode will do it per profile.
+  (`show[key]` false or true, per character).
+- Per-line up and down arrows beside them (the owner, 2026-12-10): the order is saved per spec
+  (`order[profile]`, the line keys); a line a guide update adds goes after the saved ones.
 - Options: look (background, font size, outline, dot or text colour, amber band, scale, compact or block, the crit cap,
   fade alpha or hide, lock, tooltips and their lowest level), behaviour (on/off for this character, profile override), per-line
   show boxes, and the Advanced switch, all in leStats' own window. Options → AddOns has a small
@@ -465,6 +472,8 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Reordering (2026-12-10, 0.7.1-dev): up and down arrows per line on the Lines tab, the order
+  saved per spec (`Lines.Entries`, `Lines.Move`); Defaults restores the guides' order.
 - Step 7, the settings (2026-12-08, 0.7.0-dev): leStats' own window in the house style
   (`UI/Theme.lua`, `UI/Widgets.lua`, `UI/Window.lua` as Lecdm's, `UI/Pages.lua`): General (on or
   off for this character, minimap button, login line, class colour, reset all, commands),
@@ -493,7 +502,7 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 In commit-sized steps (steps 1 to 7 are done; the in-game check of spell hit talents is in
 TESTING.md):
 
-8. **Advanced mode:** the profile editor, resets, the `*` marker.
+8. **Advanced mode:** tuning each spec's targets (the profile editor), resets, the `*` marker.
 9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, `LISTING.md`, art,
    TESTING.md brought up to date; first release 0.9.0-alpha.
 

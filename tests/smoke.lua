@@ -918,6 +918,59 @@ WM.talents = { 0, 0, 0 }
 WM.Fire("PLAYER_TALENT_UPDATE")
 WM.RunTimers()
 
+-- Reordering: up and down arrows per line on the Lines tab, saved per spec.
+local function lineRow(label)
+	local panel = W.CurrentPanel()
+	for i = panel.fixed + 1, #panel.stack.rows do
+		local r = panel.stack.rows[i]
+		if r.label:GetText():sub(1, #label) == label then return r end
+	end
+	error("no line '" .. label .. "'", 2)
+end
+local function order()
+	local keys = {}
+	for i, l in ipairs(ns.Lines.lines) do keys[i] = l.key end
+	return table.concat(keys, " ")
+end
+check(order() == "hit expertise crit skill ap damage table", "Arms in the guide's order: " .. order())
+check(not lineRow("Hit").up:IsEnabled() and lineRow("Hit").down:IsEnabled() and not lineRow("Attack table").down:IsEnabled(),
+	"no up for the first line, no down for the last")
+click(lineRow("Expertise").up)
+WM.RunTimers()
+check(order() == "expertise hit crit skill ap damage table", "Expertise moved up: " .. order())
+check(compact()[1].text:find("^Exp") and compact()[2].text:find("^Hit"), "the readout follows")
+check(firstLine() == "Expertise" and not lineRow("Expertise").up:IsEnabled(), "and the Lines tab")
+click(lineRow("Crit").down)
+WM.RunTimers()
+check(order() == "expertise hit skill crit ap damage table", "Crit down one: " .. order())
+-- Per spec: Fury keeps its own order; back on Arms, Arms' is still there.
+click(row("Profile").next)
+click(row("Profile").next)
+WM.RunTimers()
+check(ns.Profile.key == "warrior_fury" and order():find("^skill hit"), "Fury's order is its own: " .. order())
+W.RunDefaults()
+WM.RunTimers()
+check(order() == "hit expertise crit skill ap damage table", "Defaults: the guide's order again: " .. order())
+-- A saved order missing a line (a guide update added one) puts it after, in the guide's order; a
+-- line the guide no longer has is dropped.
+ns.db.order.warrior_arms = { "damage", "bogus", "hit" }
+redraw()
+check(order() == "damage hit expertise crit skill ap table", "saved order, then the rest: " .. order())
+ns.db.order.warrior_arms = nil
+redraw()
+-- In combat a move waits.
+WM.Fire("PLAYER_REGEN_DISABLED")
+WM.RunTimers()
+W.Refresh()
+click(lineRow("Expertise").up)
+WM.RunTimers()
+check(order():find("^hit") and not ns.db.order.warrior_arms, "a move in combat waits: " .. order())
+WM.Fire("PLAYER_REGEN_ENABLED")
+WM.RunTimers()
+check(order():find("^expertise"), "and happens when it ends")
+ns.db.order = {}
+redraw()
+
 -- The minimap button and the addon compartment: click for the window, right-click to lock.
 W.Hide()
 leStatsMinimapButton.scripts.OnClick(leStatsMinimapButton, "LeftButton")

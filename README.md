@@ -42,8 +42,9 @@ AddOns → leStats opens the options window:
 - **Readout:** one line or the block, scale, font size, outline, the dark panel, status
   dots, how close to a target is amber, the crit cap, how it fades out of combat, and
   buttons to move it, show sample values or put it back
-- **Lines:** the profile in use (from your talents, or pinned), a show box for each of its
-  lines, and the tooltips (on or off, and how far down the levels go)
+- **Lines:** the profile in use (from your talents, or pinned), a show box and up and down
+  arrows for each of its lines (the order is saved per spec), and the tooltips (on or off,
+  and how far down the levels go)
 
 Each tab has a Defaults button. Changes made in combat wait until it ends.
 

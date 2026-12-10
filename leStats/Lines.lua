@@ -139,12 +139,48 @@ function Lines.Snapshot(profile)
 	return s
 end
 
--- The profile's lines for a snapshot, in its order; lines whose family isn't built are left out.
+-- The profile's entries in the player's order (ns.db.order[profile key], set on the Lines tab): the
+-- saved keys first, in their order, then any line the guide has that the saved order doesn't (a
+-- guide update), in the guide's order. With no saved order, the guide's.
+function Lines.Entries(profile)
+	local saved = ns.db and ns.db.order and ns.db.order[profile.key]
+	if not saved then return profile.lines end
+	local byKey, used, out = {}, {}, {}
+	for _, e in ipairs(profile.lines) do byKey[e.key] = e end
+	for _, key in ipairs(saved) do
+		if byKey[key] and not used[key] then
+			out[#out + 1] = byKey[key]
+			used[key] = true
+		end
+	end
+	for _, e in ipairs(profile.lines) do
+		if not used[e.key] then out[#out + 1] = e end
+	end
+	return out
+end
+
+-- Moves a line one place up (dir -1) or down (1) in the profile's order, saving the whole order.
+-- Returns false at either end.
+function Lines.Move(profile, key, dir)
+	local keys, at = {}, nil
+	for i, e in ipairs(Lines.Entries(profile)) do
+		keys[i] = e.key
+		if e.key == key then at = i end
+	end
+	local to = at and at + dir
+	if not to or to < 1 or to > #keys then return false end
+	keys[at], keys[to] = keys[to], keys[at]
+	ns.db.order[profile.key] = keys
+	return true
+end
+
+-- The profile's lines for a snapshot, in the player's order (Lines.Entries); lines whose family
+-- isn't built are left out.
 -- Each line also carries its profile entry (entry) and whether it shows only when turned on
 -- (optional).
 function Lines.Make(s, profile)
 	local out = {}
-	for _, e in ipairs(profile.lines) do
+	for _, e in ipairs(Lines.Entries(profile)) do
 		local family = byKey[e.key]
 		if family then
 			local line = family.make[e.key](s, e)

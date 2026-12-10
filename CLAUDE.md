@@ -61,8 +61,9 @@ pages, so cross-check every number with the WoWSims maths.
     snapshot of what the profile needs, keeps the last readable value of each
     stat while the game hides them (`Keep`, `Fetch`, `stale`), makes the
     profile's lines in its order (`key`, `label`, `text`, `short`, `status`,
-    `detail`, `optional`, `entry`), the tooltip rows (`Levels`, 63 down to the
-    player's lowest level), the header and `/lestats status`. A guide's target
+    `detail`, `optional`, `entry`; in the player's order per spec, `Entries`,
+    `Move`, `ns.db.order`), the tooltip rows (`Levels`, 63 down to the player's
+    lowest level), the header and `/lestats status`. A guide's target
     assumes a boss and skill at the level's maximum; it moves as far as the
     maths' cap does for the real target and skill (`Goal`).
   - The families, as Forever's character sheet reads them: `Melee.lua` (hit,

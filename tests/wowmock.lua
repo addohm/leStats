@@ -107,6 +107,8 @@ local function NewFrame(kind, name, parent)
 	-- Check buttons and buttons keep what they're given.
 	function f:SetChecked(v) self.checked = v and true or false end
 	function f:GetChecked() return self.checked end
+	function f:SetEnabled(v) self.disabled = not v end
+	function f:IsEnabled() return not self.disabled end
 	function f:SetText(t) self.text = t end
 	function f:GetText() return self.text end
 	function f:GetParent() return self.parent end

@@ -31,6 +31,7 @@ local DEFAULTS = {
 	                                           -- (the attack table), false hides one that's on; and
 	                                           -- the crit cap beside crit
 	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
+	order = {},          -- per profile key: its line keys in the player's order (the Lines tab); none: the guide's
 	tooltips = true,     -- hovering a stat shows its tooltip (clicks still go through)
 	tooltipLowest = 60,  -- the tooltips list each level from 63 down to this one
 	-- The options window (UI/Window.lua, UI/Pages.lua) and the minimap button (UI/Minimap.lua)

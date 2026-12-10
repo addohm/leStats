@@ -136,6 +136,26 @@ ns.Window.Page({
 
 -- Lines -----------------------------------------------------------------------------------------
 
+-- An up or down arrow beside a line's show box: moves the line one place in this spec's order.
+local ARROW_X = 340
+local function Arrow(row, dir, key)
+	local b = CreateFrame("Button", nil, row)
+	b:SetSize(24, 24)
+	b:SetPoint("LEFT", ARROW_X + (dir > 0 and 26 or 0), 0)
+	local base = "Interface\\MainMenuBar\\UI-MainMenu-Scroll" .. (dir > 0 and "Down" or "Up") .. "Button-"
+	b:SetNormalTexture(base .. "Up")
+	b:SetPushedTexture(base .. "Down")
+	b:SetDisabledTexture(base .. "Disabled")
+	b:SetHighlightTexture(base .. "Highlight", "ADD")
+	b:SetScript("OnClick", function()
+		ns.Set(function()
+			local profile = ns.Profile.data
+			if profile then ns.Lines.Move(profile, key, dir) end
+		end)
+	end)
+	return b
+end
+
 local LOWEST = {}
 for level = 63, 55, -1 do LOWEST[#LOWEST + 1] = { level, level == 63 and "63 (the boss only)" or tostring(level) } end
 
@@ -176,8 +196,8 @@ ns.Window.Page({
 		stack:Add(UI.OptionSelect(stack.inner, "List each level from 63 down to", LOWEST,
 			function() return ns.db.tooltipLowest end, Setter(function(v) ns.db.tooltipLowest = v end)))
 
-		-- The profile's lines, with a show box each: rebuilt on each refresh (the profile can change),
-		-- from rows kept by line key.
+		-- The profile's lines, with a show box and up and down arrows each (the order is this spec's):
+		-- rebuilt on each refresh (the profile and the order can change), from rows kept by line key.
 		stack:Add(UI.OptionHeading(stack.inner, "Lines"))
 		panel.fixed = #stack.rows
 		panel.lineRows = {}
@@ -192,7 +212,7 @@ ns.Window.Page({
 			panel.none = panel.none or UI.OptionText(stack.inner, "leStats is off, or this profile has no lines.", 28)
 			stack:Add(panel.none)
 		end
-		for _, l in ipairs(lines) do
+		for i, l in ipairs(lines) do
 			local row = panel.lineRows[l.key]
 			if not row then
 				local key = l.key
@@ -208,9 +228,12 @@ ns.Window.Page({
 							if line.key == key then ns.Lines.SetShown(line, v) end
 						end
 					end))
+				row.up, row.down = Arrow(row, -1, key), Arrow(row, 1, key)
 				panel.lineRows[key] = row
 			end
 			row.label:SetText(l.label .. (l.optional and " |cff999999(off by default)|r" or ""))
+			row.up:SetEnabled(i > 1)
+			row.down:SetEnabled(i < #lines)
 			stack:Add(row)
 		end
 		stack:Done()
@@ -222,16 +245,19 @@ ns.Window.Page({
 		local critCap = ns.db.show.critCap
 		ns.db.show = ns.CopyDefaults({}, d.show)
 		ns.db.show.critCap = critCap -- the Readout tab's
+		ns.db.order = {}           -- every spec's lines in the guide's order again
 		ns.Profile.PinKey(nil)
 	end,
 })
 
--- The window follows what an update changed (a new profile after a respec, leStats turned off): the
--- Lines tab is rebuilt when the profile or its lines change, not on every update.
+-- The window follows what an update changed (a new profile after a respec, a new order, leStats
+-- turned off): the Lines tab is rebuilt when the profile or its lines change, not on every update.
 local shownFor
 ns.OnUpdate("options window", function()
 	if not ns.Window.IsShown() then return end
-	local now = tostring(ns.Profile.key) .. ":" .. #(ns.Lines.lines or {})
+	local keys = {}
+	for i, l in ipairs(ns.Lines.lines or {}) do keys[i] = l.key end
+	local now = tostring(ns.Profile.key) .. ":" .. table.concat(keys, ",")
 	if now ~= shownFor then
 		shownFor = now
 		ns.Window.Refresh()
