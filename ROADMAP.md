@@ -473,6 +473,11 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (checks it, writes `Data/Guides.lua`; the tests fail if they differ), `Profiles.lua` (the tree
   with the most points, Bear form, `/lestats profile` to pin one), and the melee lines following
   the profile: its order and targets, tanks from the front.
+- Step 9, the release kit (2026-12-10): `tools/update_data.cmd/.py` (compares the WoWSims Forever
+  caps with the guides' targets, rebuilds, tests, commits, installs), `tools/make_release.py`,
+  the icon and banner (`art/make_logo.py`, `leStats/Media/Icon.tga`), `LISTING.md`, the README
+  for players, TESTING.md's first-upload checks. Released as **0.9.0-alpha**
+  (`release/leStats-0.9.0-alpha.zip`, tag `v0.9.0-alpha`).
 - Step 8, advanced mode (2026-12-10, 0.8.0-dev): the switch on the General tab; the Targets tab
   (`UI/Targets.lua`: a spec picker, the guide's title, dates and link to copy, a box per line with
   a target and the guide's number beside it, Reset per line, Reset this spec and Reset all specs,
@@ -505,11 +510,9 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-In commit-sized steps (steps 1 to 8 are done; the in-game check of spell hit talents is in
-TESTING.md):
-
-9. **Release kit:** `tools/update_data.cmd/.py`, `tools/make_release.py`, the art, `LISTING.md`
-   and TESTING.md brought up to date (done 2026-12-10); first release 0.9.0-alpha.
+Every step of the plan is done. Next: what the owner finds trying 0.9.0-alpha in game
+(TESTING.md, including the spell hit talents check), then the guides read again as they change
+(`tools\update_data.cmd` says when), and the ideas below if wanted.
 
 ## Ideas
 

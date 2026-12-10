@@ -6,6 +6,12 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+## [0.9.0-alpha] - 2026-12-10
+
+The first alpha: every class and spec's readout against a level 63 boss or the target, with
+targets from its Wowhead Forever guide, hover tooltips per level, the options window, reordering
+and advanced mode, and the release kit. Steps 4 to 9 are still to be tried in game (TESTING.md).
+
 ### Changed
 
 - The readout is one compact line by default (the block is the option), and crit shows without its cap unless that's turned on; settings saved by 0.3.0 switch to compact once (2026-11-30).

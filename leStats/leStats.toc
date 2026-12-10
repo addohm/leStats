@@ -2,7 +2,7 @@
 ## Title: leStats
 ## Notes: Raid readiness at a glance: the stats that matter for your spec, against a level 63 boss, with anything lacking highlighted.
 ## Author: addohm
-## Version: 0.8.0-dev
+## Version: 0.9.0-alpha
 ## SavedVariablesPerCharacter: leStatsCharDB
 ## IconTexture: Interface\AddOns\leStats\Media\Icon
 ## AddonCompartmentFunc: leStats_OnAddonCompartmentClick

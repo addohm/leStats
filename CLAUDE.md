@@ -16,10 +16,11 @@ WeakAura, which it keeps full parity with.
 
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
-(profiles), 5 (hover tooltips), 6 (the other families), 7 (the options window)
-and 8 (advanced mode) are done: every spec has a profile picked from the talents
-and sees its lines on screen, each with a tooltip; the options have their own
-window, and advanced mode tunes targets. Step 9, the release kit, is left. Discuss any change to the plan with the
+(profiles), 5 (hover tooltips), 6 (the other families), 7 (the options window),
+8 (advanced mode) and 9 (the release kit) are done, released as 0.9.0-alpha:
+every spec has a profile picked from the talents and sees its lines on screen,
+each with a tooltip; the options have their own window, and advanced mode tunes
+targets. Next is what the owner finds in game. Discuss any change to the plan with the
 owner first.
 
 The maths comes from the WoWSims Forever engine (`github.com/wowsims/forever`),
@@ -110,7 +111,8 @@ pages, so cross-check every number with the WoWSims maths.
 - `LISTING.md`: the CurseForge and Wago page (summary, description, screenshots to
   take, release notes); keep its feature list in step with README.md.
 
-Still to come: `release/` (the zips, with the first release).
+- `release/`: the release zips (`tools/make_release.py`), each committed on its own
+  and tagged `v<version>` (DEPLOY.md).
 
 ## Workflow
 

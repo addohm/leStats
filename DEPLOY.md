@@ -51,6 +51,10 @@ LICENSE), the zip committed, the commit tagged `v<version>` and pushed with `--t
 zip published on both CurseForge and Wago with LISTING.md's text (no upload key here: the owner
 uploads). Between releases the version is `<next>-dev`.
 
+- 0.9.0-alpha, 2026-12-10: `release/leStats-0.9.0-alpha.zip`, tag `v0.9.0-alpha`; the first
+  release, for upload as an alpha on both sites. It adds files, so players fully restart the
+  game after installing.
+
 ## Configuration
 
 None on a server. In game, the options window (`/lestats`, the minimap button or Options →
