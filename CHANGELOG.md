@@ -16,6 +16,7 @@ All notable changes to leStats. The format follows
 
 ### Added
 
+- LISTING.md, the CurseForge and Wago page; the README rewritten for players (2026-12-10).
 - leStats' own icon (the window, the minimap button, the AddOns list and the addon compartment) and the listing banner: three stat bars in the readout's colours against a gold target line (2026-12-10).
 - The release kit's tools: `tools/update_data.cmd` checks the guide data against the WoWSims Forever sim's caps (and says when the guides are due a re-read), rebuilds it, tests it and offers to commit, push and install; `tools/make_release.py` builds the release zip (2026-12-10).
 - Advanced mode (0.8.0-dev): a switch on the General tab adds the Targets tab, where you set your own target for any stat that has one, per spec, with the guide's number beside it, a Reset per line, and Reset this spec or all specs (asking first). Your targets move with the target's level and your weapon skill as the guides' do; a dim * marks them on the readout. Off, the guides' targets are used and yours are kept. The guide's link is there to copy (2026-12-10).

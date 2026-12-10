@@ -107,8 +107,10 @@ pages, so cross-check every number with the WoWSims maths.
   Pillow and the Inter fonts in `.scratch/fonts`. Don't open the rendered images to
   check them: sample pixels instead.
 
-Still to come (ROADMAP *Next*): `release/`, LISTING.md. Add them here as they
-appear.
+- `LISTING.md`: the CurseForge and Wago page (summary, description, screenshots to
+  take, release notes); keep its feature list in step with README.md.
+
+Still to come: `release/` (the zips, with the first release).
 
 ## Workflow
 

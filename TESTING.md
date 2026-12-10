@@ -3,6 +3,22 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+## Before the first upload (0.9.0-alpha, 2026-12-10)
+
+Steps 4 to 9 haven't been tried in game yet. The lists below have every check; these matter most,
+in this order (a full game restart first: there are new files):
+
+1. No Lua errors at login, in the open world, in a dungeon, in combat (and if values dim with
+   "(last seen)", where).
+2. On the Protection warrior: `/lestats status` names Protection from your talents; the line
+   reads `Def ... Avoid ... Exp ... Hit ...`, with Defense and avoidance close to the sheet's.
+3. Hover a stat: its levels; click the ground and right-drag the camera from over the readout.
+4. `/lestats`: the window, its four tabs (Targets with advanced mode), Defaults, changes in
+   combat waiting.
+5. On any caster you have: Spell hit against the sheet's, and whether hit talents count (0.6.0
+   list, item 6).
+6. The icon in the AddOns list, the addon compartment and the minimap button.
+
 ## To check (0.8.0-dev, 2026-12-10: the icon)
 
 1. After installing, fully restart the game (a new file, the icon). The AddOns list, the addon
