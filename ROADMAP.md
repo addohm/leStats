@@ -479,6 +479,8 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   the icon and banner (`art/make_logo.py`, `leStats/Media/Icon.tga`), `LISTING.md`, the README
   for players, TESTING.md's first-upload checks. Released as **0.9.0-alpha**
   (`release/leStats-0.9.0-alpha.zip`, tag `v0.9.0-alpha`).
+- **Released 1.0.0** (2026-12-27, the owner's call): 0.9.0-alpha plus the readout growing from
+  its centre (`release/leStats-1.0.0.zip`, tag `v1.0.0`).
 - Step 8, advanced mode (2026-12-10, 0.8.0-dev): the switch on the General tab; the Targets tab
   (`UI/Targets.lua`: a spec picker, the guide's title, dates and link to copy, a box per line with
   a target and the guide's number beside it, Reset per line, Reset this spec and Reset all specs,
@@ -511,7 +513,7 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-Every step of the plan is done. Next: what the owner finds trying 0.9.0-alpha in game
+Every step of the plan is done, released as 1.0.0. Next: what the owner and players find in game
 (TESTING.md, including the spell hit talents check), then the guides read again as they change
 (`tools\update_data.cmd` says when), and the ideas below if wanted.
 

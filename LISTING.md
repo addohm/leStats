@@ -50,9 +50,8 @@ spec, measured against a level 63 raid boss: green at the target, amber close, r
 turns red over its cap, where it's wasted. Target a mob and it's measured against that mob's
 level instead.
 
-**This is an alpha.** The maths is tested against the WoWSims Forever sim's own numbers, and the
-melee readout has been tried in game; much of the rest is still to be. Reports of anything
-wrong or missing are very welcome.
+The maths is tested against the WoWSims Forever sim's own numbers. Reports of anything wrong or
+missing are very welcome.
 
 #### Every spec, from its guide
 
@@ -121,6 +120,11 @@ The minimap button and the game's addon menu by the minimap open the options too
 ---
 
 ## Release notes
+
+### 1.0.0 (2026-12-27)
+
+The first full release. Everything in 0.9.0-alpha, and the readout now grows from its centre: a
+longer or shorter line grows and shrinks evenly on both sides, so it stays where you put it.
 
 ### 0.9.0-alpha (2026-12-10)
 

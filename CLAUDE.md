@@ -17,7 +17,7 @@ WeakAura, which it keeps full parity with.
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
 (profiles), 5 (hover tooltips), 6 (the other families), 7 (the options window),
-8 (advanced mode) and 9 (the release kit) are done, released as 0.9.0-alpha:
+8 (advanced mode) and 9 (the release kit) are done, released as 1.0.0 (2026-12-27):
 every spec has a profile picked from the talents and sees its lines on screen,
 each with a tooltip; the options have their own window, and advanced mode tunes
 targets. Next is what the owner finds in game. Discuss any change to the plan with the

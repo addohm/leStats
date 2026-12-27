@@ -3,6 +3,9 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
+Released as 1.0.0 on 2026-12-27, the owner's call. The lists below still stand where they
+haven't been ticked off; results go under Confirmed or Problems with the version.
+
 ## To check (0.9.1-dev, 2026-12-10: growing from the centre)
 
 1. After installing (`/reload` is enough), the readout is where you left it.
@@ -155,6 +158,8 @@ On your Protection warrior; the rest where you have the characters.
 
 - 0.3.1-dev, 2026-12-08: steps 1 to 3 (the skeleton, the melee maths, the readout with compact
   by default and the crit cap hidden), tried by the owner in game: as expected.
+- 0.9.1-dev, 2026-12-27: the owner called it ready to release as 1.0.0 (no item-by-item results
+  recorded).
 
 ## Problems
 

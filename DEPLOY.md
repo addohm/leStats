@@ -54,6 +54,9 @@ uploads). Between releases the version is `<next>-dev`.
 - 0.9.0-alpha, 2026-12-10: `release/leStats-0.9.0-alpha.zip`, tag `v0.9.0-alpha`; the first
   release, for upload as an alpha on both sites. It adds files, so players fully restart the
   game after installing.
+- 1.0.0, 2026-12-27: `release/leStats-1.0.0.zip`, tag `v1.0.0`; the first full release, for
+  upload as a release (not an alpha or beta) on both sites. Since 0.9.0-alpha only the readout's
+  growing from its centre changed and no files were added: `/reload` is enough after updating.
 
 ## Configuration
 

@@ -6,6 +6,10 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
+The first full release: everything in 0.9.0-alpha, and the readout now grows from its centre.
+
 ### Changed
 
 - The readout grows from its centre: it's kept by its top centre, so a longer or shorter line grows and shrinks evenly on both sides (the block grows down). A place saved before is converted on the first draw without moving; widths are even so the text stays crisp (2026-12-10, 0.9.1-dev).
