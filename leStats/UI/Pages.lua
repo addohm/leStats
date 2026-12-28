@@ -159,6 +159,49 @@ local function Arrow(row, dir, key)
 	return b
 end
 
+-- A small cross beside a line the player added: takes it off this spec again.
+local function RemoveButton(row, key)
+	local b = CreateFrame("Button", nil, row, "UIPanelCloseButton")
+	b:SetSize(24, 24)
+	b:SetPoint("LEFT", ARROW_X + 54, 0)
+	b:SetScript("OnClick", function()
+		ns.Set(function()
+			local profile = ns.Profile.data
+			if profile then ns.Lines.Remove(profile, key) end
+		end)
+	end)
+	b:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText("Remove")
+		GameTooltip:AddLine("Takes this stat off this spec's readout. You can add it again.", 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return b
+end
+
+-- The Add a stat menu: every stat leStats knows that this spec's list doesn't have, by group.
+local function AddMenu(_, root)
+	local profile = ns.Profile.data
+	if not profile then return end
+	local groups = ns.Lines.Addable(profile)
+	if #groups == 0 then
+		root:CreateTitle("Every stat is already on this spec's list")
+		return
+	end
+	for _, g in ipairs(groups) do
+		local sub = root:CreateButton(g[1])
+		for _, key in ipairs(g[2]) do
+			sub:CreateButton(ns.Lines.Label(key), function()
+				ns.Set(function()
+					local p = ns.Profile.data
+					if p then ns.Lines.Add(p, key) end
+				end)
+			end)
+		end
+	end
+end
+
 local LOWEST = {}
 for level = 63, 55, -1 do LOWEST[#LOWEST + 1] = { level, level == 63 and "63 (the boss only)" or tostring(level) } end
 
@@ -199,11 +242,16 @@ ns.Window.Page({
 		stack:Add(UI.OptionSelect(stack.inner, "List each level from 63 down to", LOWEST,
 			function() return ns.db.tooltipLowest end, Setter(function(v) ns.db.tooltipLowest = v end)))
 
-		-- The profile's lines, with a show box and up and down arrows each (the order is this spec's):
-		-- rebuilt on each refresh (the profile and the order can change), from rows kept by line key.
+		-- The profile's lines, with a show box and up and down arrows each (the order is this spec's),
+		-- and a cross on the ones the player added; then Add a stat: rebuilt on each refresh (the
+		-- profile, its lines and the order can change), from rows kept by line key.
 		stack:Add(UI.OptionHeading(stack.inner, "Lines"))
 		panel.fixed = #stack.rows
 		panel.lineRows = {}
+		local add = UI.OptionButton(stack.inner, "A stat this spec's guide leaves out", "Add a stat",
+			function() end, { "Add a stat", "Adds any stat leStats knows to this spec's readout, at the bottom (the arrows move it). Only this spec: each spec keeps its own list." })
+		add.button:SetScript("OnClick", function(self) MenuUtil.CreateContextMenu(self, AddMenu) end)
+		panel.addRow = add
 	end,
 	refresh = function(panel)
 		local stack = panel.stack
@@ -232,22 +280,24 @@ ns.Window.Page({
 						end
 					end))
 				row.up, row.down = Arrow(row, -1, key), Arrow(row, 1, key)
+				row.remove = RemoveButton(row, key)
 				panel.lineRows[key] = row
 			end
-			row.label:SetText(l.label .. (l.optional and " |cff999999(off by default)|r" or ""))
+			row.label:SetText(l.label .. (l.added and " |cff999999(added)|r" or l.optional and " |cff999999(off by default)|r" or ""))
 			row.up:SetEnabled(i > 1)
 			row.down:SetEnabled(i < #lines)
+			row.remove:SetShown(l.added == true)
 			stack:Add(row)
 		end
+		if ns.Profile.data and ns.Enabled() then stack:Add(panel.addRow) end
 		stack:Done()
 		stack:Sync()
 	end,
 	defaults = function()
 		local d = ns.DEFAULTS
 		ns.db.tooltips, ns.db.tooltipLowest = d.tooltips, d.tooltipLowest
-		local critCap = ns.db.show.critCap
-		ns.db.show = ns.CopyDefaults({}, d.show)
-		ns.db.show.critCap = critCap -- the Readout tab's
+		ns.db.shown = {}           -- every spec's show boxes as their guides have them
+		ns.db.added = {}           -- and only the guides' lines
 		ns.db.order = {}           -- every spec's lines in the guide's order again
 		ns.Profile.PinKey(nil)
 	end,

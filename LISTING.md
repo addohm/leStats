@@ -79,7 +79,8 @@ missing are very welcome.
 
 - One line or a block, scale, font size, outline, a dark panel or none, status dots or coloured
   values, how close counts as amber.
-- Show or hide any line, and put them in your own order (saved per spec).
+- Show or hide any line, add any stat the guide leaves out (spell hit on a healer, say), and put
+  them in your own order: all saved per spec.
 - Fades out of the way out of combat with no hostile target (or hides).
 - **Advanced mode:** set your own target for any stat, per spec, with the guide's number beside
   it and a reset for each. A dim * on the readout marks your own.
@@ -114,12 +115,21 @@ The minimap button and the game's addon menu by the minimap open the options too
 1. The compact line on a Protection warrior in a dungeon, one stat red, one amber.
 2. The block on a caster, with the header `vs Boss (63)` and spell hit short.
 3. A stat's tooltip: its target against levels 63 to 60.
-4. The options window's Lines tab: show boxes and the up and down arrows.
+4. The options window's Lines tab: show boxes, the up and down arrows, an added stat with its cross.
 5. The Targets tab in advanced mode, with one target of your own and the `*` on the readout.
 
 ---
 
 ## Release notes
+
+### 1.1.0 (2026-12-28)
+
+Add any stat to your spec's readout: the Lines tab's **Add a stat** lists every stat leStats
+knows that your spec's guide leaves out (spell hit on a Discipline priest, for Fear, Penance or
+Mind Control on Razuvious, say). It's judged against the game's own cap, has its tooltip and, in
+advanced mode, your own target; a cross takes it off again. Which stats show is now chosen per
+spec too, like the order: hiding one on Fury no longer hides it on Arms. Your choices so far carry
+over to each of your class's specs.
 
 ### 1.0.0 (2026-12-27)
 

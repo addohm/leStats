@@ -3,8 +3,20 @@
 What to check in game, and what's been confirmed. Results go under Confirmed or Problems, with
 the build and date.
 
-Released as 1.0.0 on 2026-12-27, the owner's call. The lists below still stand where they
-haven't been ticked off; results go under Confirmed or Problems with the version.
+Released as 1.0.0 on 2026-12-27, the owner's call, and 1.1.0 on 2026-12-28. The lists below
+still stand where they haven't been ticked off; results go under Confirmed or Problems with the
+version.
+
+## To check (1.1.0, 2026-12-28: add a stat)
+
+1. After installing, `/reload`. Your show boxes are as they were, on each of your specs.
+2. On a Discipline priest (or any spec), `/lestats lines`: **Add a stat** below the lines opens a
+   menu by group; Spell → Spell hit. It joins the bottom of the readout, judged against 17%
+   against a boss (red if short), with its tooltip; on the Lines tab it says "(added)" and has a
+   cross. The arrows move it.
+3. Respec or pin Holy: no spell hit there. Hide a stat on one spec: the other still shows it.
+4. The cross removes it; it's back in the menu. The tab's Defaults removes added stats too.
+5. Advanced mode: the added stat has a row on the Targets tab ("guide: none (the cap)").
 
 ## To check (0.9.1-dev, 2026-12-10: growing from the centre)
 

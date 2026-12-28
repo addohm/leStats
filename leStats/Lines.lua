@@ -100,8 +100,37 @@ function Lines.Register(family)
 	for key in pairs(family.make) do byKey[key] = family end
 end
 
+-- Every stat a player can add to a spec, by group, in the order the Lines tab's Add menu lists
+-- them.
+Lines.GROUPS = {
+	{ "Melee", { "hit", "expertise", "crit", "skill", "ap", "damage", "table" } },
+	{ "Ranged", { "rangedHit", "rangedCrit", "rangedAP", "rangedSkill" } },
+	{ "Spell", { "spellHit", "spellCrit", "spellDamage", "spellPen", "haste" } },
+	{ "Healing", { "healing", "regen", "spirit", "mana" } },
+	{ "Tank", { "defense", "avoidance", "blockValue", "armor", "health" } },
+}
+
+-- The profile's lines: its guide's, then the ones the player added to this spec
+-- (ns.db.added[profile key], in the order they were added), marked added.
+function Lines.ProfileLines(profile)
+	local added = ns.db and ns.db.added and ns.db.added[profile.key]
+	if not added or #added == 0 then return profile.lines end
+	local out, have = {}, {}
+	for i, e in ipairs(profile.lines) do
+		out[i] = e
+		have[e.key] = true
+	end
+	for _, key in ipairs(added) do
+		if byKey[key] and not have[key] then
+			out[#out + 1] = { key = key, added = true }
+			have[key] = true
+		end
+	end
+	return out
+end
+
 local function Uses(profile, family)
-	for _, e in ipairs(profile.lines) do
+	for _, e in ipairs(Lines.ProfileLines(profile)) do
 		if family.make[e.key] then return true end
 	end
 	return false
@@ -109,10 +138,64 @@ end
 
 -- Whether a profile shows any line leStats can make yet.
 function Lines.For(profile)
-	for _, e in ipairs(profile and profile.lines or {}) do
+	if not profile then return false end
+	for _, e in ipairs(Lines.ProfileLines(profile)) do
 		if byKey[e.key] then return true end
 	end
 	return false
+end
+
+-- The stats the player can still add to a profile, by group: { { group name, { keys } } }, groups
+-- with nothing left out.
+function Lines.Addable(profile)
+	local have = {}
+	for _, e in ipairs(Lines.ProfileLines(profile)) do have[e.key] = true end
+	local out = {}
+	for _, g in ipairs(Lines.GROUPS) do
+		local keys = {}
+		for _, key in ipairs(g[2]) do
+			if byKey[key] and not have[key] then keys[#keys + 1] = key end
+		end
+		if #keys > 0 then out[#out + 1] = { g[1], keys } end
+	end
+	return out
+end
+
+-- Adds a stat to a profile (at the end, shown). False if it can't be added (unknown, or already
+-- there).
+function Lines.Add(profile, key)
+	if not byKey[key] then return false end
+	for _, e in ipairs(Lines.ProfileLines(profile)) do
+		if e.key == key then return false end
+	end
+	local added = ns.db.added[profile.key] or {}
+	added[#added + 1] = key
+	ns.db.added[profile.key] = added
+	return true
+end
+
+-- Removes a stat the player added to a profile, with its show choice, its own target and its place
+-- in the order. False for one that isn't an added one (the guide's lines are hidden, not removed).
+function Lines.Remove(profile, key)
+	local added = ns.db.added[profile.key]
+	local at
+	for i, k in ipairs(added or {}) do
+		if k == key then at = i end
+	end
+	if not at then return false end
+	table.remove(added, at)
+	ns.db.added[profile.key] = #added > 0 and added or nil
+	local shown = ns.db.shown[profile.key]
+	if shown then
+		shown[key] = nil
+		ns.db.shown[profile.key] = next(shown) and shown or nil
+	end
+	Lines.SetTuned(profile, key, nil)
+	local order = ns.db.order[profile.key]
+	for i = #(order or {}), 1, -1 do
+		if order[i] == key then table.remove(order, i) end
+	end
+	return true
 end
 
 -- What the target counts as: a hostile unit's level, or a boss when there's none (or its level
@@ -139,21 +222,23 @@ function Lines.Snapshot(profile)
 	return s
 end
 
--- The profile's entries in the player's order (ns.db.order[profile key], set on the Lines tab): the
--- saved keys first, in their order, then any line the guide has that the saved order doesn't (a
--- guide update), in the guide's order. With no saved order, the guide's.
+-- The profile's entries (its guide's lines and the player's added ones) in the player's order
+-- (ns.db.order[profile key], set on the Lines tab): the saved keys first, in their order, then any
+-- line the saved order doesn't have (a guide update, a line just added), in the profile's order.
+-- With no saved order, the profile's.
 function Lines.Entries(profile)
+	local lines = Lines.ProfileLines(profile)
 	local saved = ns.db and ns.db.order and ns.db.order[profile.key]
-	if not saved then return profile.lines end
+	if not saved then return lines end
 	local byKey, used, out = {}, {}, {}
-	for _, e in ipairs(profile.lines) do byKey[e.key] = e end
+	for _, e in ipairs(lines) do byKey[e.key] = e end
 	for _, key in ipairs(saved) do
 		if byKey[key] and not used[key] then
 			out[#out + 1] = byKey[key]
 			used[key] = true
 		end
 	end
-	for _, e in ipairs(profile.lines) do
+	for _, e in ipairs(lines) do
 		if not used[e.key] then out[#out + 1] = e end
 	end
 	return out
@@ -228,6 +313,8 @@ function Lines.Make(s, profile)
 			local line = family.make[e.key](s, entry)
 			line.optional = e.shown == false
 			line.entry = entry
+			line.profile = profile.key
+			line.added = e.added
 			if tuned then
 				line.tuned = true
 				local guide = e.target and Lines.FormatTarget(e.key, e.target) or "none"
@@ -272,21 +359,26 @@ function Lines.Header(s)
 end
 
 -- Whether a line shows: one that's on by default unless the player hid it, one that's off by
--- default (optional) only when the player turned it on (ns.db.show[key]).
+-- default (optional) only when the player turned it on. The choice is per spec
+-- (ns.db.shown[profile key][line key]).
 function Lines.Shown(line)
-	local choice = ns.db and ns.db.show and ns.db.show[line.key]
+	local t = ns.db and ns.db.shown and line.profile and ns.db.shown[line.profile]
+	local choice = t and t[line.key]
 	if line.optional then return choice == true end
 	return choice ~= false
 end
 
 function Lines.SetShown(line, on)
+	if not line.profile then return end
+	local t = ns.db.shown[line.profile] or {}
 	if line.optional then
-		ns.db.show[line.key] = on and true or nil
+		t[line.key] = on and true or nil
 	elseif on then
-		ns.db.show[line.key] = nil
+		t[line.key] = nil
 	else
-		ns.db.show[line.key] = false
+		t[line.key] = false
 	end
+	ns.db.shown[line.profile] = next(t) and t or nil
 end
 
 -- Updating ------------------------------------------------------------------------------------

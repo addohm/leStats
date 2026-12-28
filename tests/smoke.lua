@@ -1,6 +1,16 @@
 -- leStats' scenarios, run by run_tests.py after the addon has loaded and ADDON_LOADED and
 -- PLAYER_LOGIN have fired. ns is the addon's namespace, WM the fake client (wowmock.lua).
 local function check(cond, msg) if not cond then error(msg, 2) end end
+-- A line's show choice for the spec in use (ns.db.shown is per spec).
+local function setShow(key, v)
+	local pk = ns.Profile.key
+	ns.db.shown[pk] = ns.db.shown[pk] or {}
+	ns.db.shown[pk][key] = v
+end
+local function shownChoice(key)
+	local t = ns.db.shown[ns.Profile.key]
+	return t and t[key]
+end
 
 -- Settings: per character, with every default filled in and the layout version set.
 check(ns.db == leStatsCharDB, "ns.db is leStatsCharDB")
@@ -384,9 +394,9 @@ check(ns.Lines.snapshot.front and l.expertise.text == "3.1 / 6.5" and l.expertis
 	"a tank's expertise: " .. l.expertise.detail)
 -- 100 - 40 - 1.7 - 3.4 - (14 - 3.1) - 5 + 4.8 = 43.8
 check(math.abs(ns.Lines.snapshot.combat.critCap - 43.8) < 1e-9, "the crit cap from the front: " .. ns.Lines.snapshot.combat.critCap)
-ns.db.show.table = true
+setShow("table", true)
 check(lines().table.text == "Miss 1.7  Dodge 3.4  Parry 10.9  Block 5.0  Glance 40", "the attack table from the front")
-ns.db.show.table = false
+setShow("table", nil)
 WM.ClearPrinted()
 SlashCmdList.LESTATS("status")
 check(WM.Printed("Profile: Protection %(from the talents: Arms 5, Fury 0, Protection 31%)"), "status says which profile and why")
@@ -682,11 +692,11 @@ redraw()
 d = drawn()
 check(d[1].color == "D8D8D8" and d[1].dot == "E05A5A" and d[5].dot == nil, "dots: plain values, coloured dots, none for plain lines")
 ns.db.dots = false
-ns.db.show.table = true
+setShow("table", true)
 redraw()
 d = drawn()
 check(#d == 7 and d[7].label == "Attack table", "the attack table when turned on")
-ns.db.show.table = false
+setShow("table", nil)
 
 -- Tooltips: a region over each stat takes the mouse's movement but not its clicks; hovering shows
 -- the stat, how it stands against each level from a boss down to 60, and its detail.
@@ -918,14 +928,14 @@ check(ns.db.profile == "warrior_fury" and ns.Lines.lines[1].key == "skill", "the
 W.Refresh()
 local dmg = row("Damage")
 tick(dmg)
-check(ns.db.show.damage == false, "hide Damage")
+check(shownChoice("damage") == false, "hide Damage")
 local hidden = true
 for _, d in ipairs(compact()) do if d.text:find("^Dmg") then hidden = false end end
 check(hidden, "Damage is gone from the readout")
 local tbl = row("Attack table")
 check(tbl.label:GetText():find("off by default") and not tbl.check:GetChecked(), "the attack table: off by default")
 tick(tbl)
-check(ns.db.show.table == true, "turned on")
+check(shownChoice("table") == true, "turned on")
 tick(row("Show a stat's tooltip"))
 check(not ns.db.tooltips and not R.parts[1].hover:IsShown(), "tooltips off")
 click(row("List each level").next)
@@ -933,7 +943,7 @@ WM.RunTimers()
 check(ns.db.tooltipLowest == 59, "the lowest level one further down: " .. ns.db.tooltipLowest)
 W.RunDefaults()
 WM.RunTimers()
-check(ns.db.profile == nil and ns.db.show.damage == nil and not ns.db.show.table and ns.db.tooltips and ns.db.tooltipLowest == 60,
+check(ns.db.profile == nil and next(ns.db.shown) == nil and next(ns.db.added) == nil and ns.db.tooltips and ns.db.tooltipLowest == 60,
 	"Lines' Defaults: the talents, the lines, the tooltips")
 -- The Lines tab follows a new profile on its own.
 local function firstLine() return W.CurrentPanel().stack.rows[W.CurrentPanel().fixed + 1].label:GetText() end
@@ -1120,5 +1130,93 @@ ns.db.window.tab, ns.db.classColour = "lines", true
 StaticPopupDialogs.LESTATS_RESET.OnAccept()
 check(ns.db.window.tab == "general" and not ns.db.classColour and ns.db.minimap.angle == 175, "every setting back")
 W.Hide()
+
+-- Adding and removing stats, per spec: a Discipline priest's guide has no spell hit; add it.
+WM.class, WM.treeNames, WM.talents = "PRIEST", { "Discipline", "Holy", "Shadow" }, { 31, 5, 0 }
+WM.spell.hitRating, WM.spell.hitMod = 3, 0
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+local disc = ns.Profile.data
+check(ns.Profile.key == "priest_discipline", "Discipline from the talents: " .. tostring(ns.Profile.key))
+local function keys()
+	local out = {}
+	for i, line in ipairs(ns.Lines.lines) do out[i] = line.key end
+	return table.concat(out, " ")
+end
+check(not keys():find("spellHit"), "no spell hit in Discipline's guide: " .. keys())
+local function addable(key)
+	for _, g in ipairs(ns.Lines.Addable(disc)) do
+		for _, k in ipairs(g[2]) do if k == key then return g[1] end end
+	end
+end
+check(addable("spellHit") == "Spell" and not addable("healing"), "spell hit can be added; healing is already there")
+check(not ns.Lines.Add(disc, "healing") and not ns.Lines.Add(disc, "nonsense"), "no duplicates, no unknown stats")
+
+-- From the Lines tab: Add a stat, Spell, Spell hit.
+W.Show("lines")
+click(row("A stat this spec's guide leaves out").button)
+local spellGroup
+for _, c in ipairs(WM.contextMenu.children) do if c.text == "Spell" then spellGroup = c end end
+check(spellGroup, "the menu has a Spell group")
+local spellHitItem
+for _, c in ipairs(spellGroup.children) do if c.text == "Spell hit" then spellHitItem = c end end
+spellHitItem.onClick()
+WM.RunTimers()
+check(keys():sub(-8) == "spellHit", "added at the bottom: " .. keys())
+local sh
+for _, line in ipairs(ns.Lines.lines) do if line.key == "spellHit" then sh = line end end
+-- 3% hit against a boss's 17%: 14 short, red.
+check(sh.added and ns.Lines.Shown(sh) and sh.text == "3.0%  -14.0" and sh.status == "bad", "spell hit judged against the spell cap: " .. sh.text)
+check(ns.db.added.priest_discipline[1] == "spellHit", "saved for Discipline")
+W.Refresh()
+local shRow = lineRow("Spell hit")
+check(shRow.label:GetText():find("added") and shRow.remove:IsShown() and not lineRow("Healing").remove:IsShown(),
+	"the added line says so and has a cross; the guide's lines don't")
+check(not addable("spellHit"), "no longer in the Add menu")
+-- It moves like the rest.
+click(shRow.up)
+WM.RunTimers()
+check(keys():find("spellHit regen$"), "moved up one: " .. keys())
+
+-- Per spec: Holy has neither the added stat nor Discipline's show choices.
+for _, line in ipairs(ns.Lines.lines) do if line.key == "healing" then ns.Lines.SetShown(line, false) end end
+check(ns.db.shown.priest_discipline.healing == false, "Healing hidden on Discipline")
+WM.talents = { 5, 31, 0 }
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+check(ns.Profile.key == "priest_holy" and not keys():find("spellHit"), "Holy: no spell hit")
+local holyHealing
+for _, line in ipairs(ns.Lines.lines) do if line.key == "healing" then holyHealing = line end end
+check(ns.Lines.Shown(holyHealing), "Holy still shows Healing")
+WM.talents = { 31, 5, 0 }
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
+check(keys():find("spellHit"), "back on Discipline: spell hit again")
+
+-- The cross takes it off again, with its choices.
+W.Refresh()
+click(lineRow("Spell hit").remove)
+WM.RunTimers()
+check(not keys():find("spellHit") and ns.db.added.priest_discipline == nil, "removed: " .. keys())
+check(addable("spellHit") == "Spell", "back in the Add menu")
+check(not ns.Lines.Remove(disc, "healing"), "the guide's own lines can't be removed, only hidden")
+
+-- Lines' Defaults: only the guides' lines, their show boxes.
+ns.Lines.Add(disc, "spellHit")
+W.RunDefaults()
+WM.RunTimers()
+check(next(ns.db.added) == nil and next(ns.db.shown) == nil and not keys():find("spellHit"), "Defaults: the guide's lines again")
+W.Hide()
+
+-- Settings saved before 1.1.0 (layout 2): one show choice for every spec. Each of the class's specs
+-- starts from them; the crit cap stays where it was.
+local old = ns.CopyDefaults({ version = 2, show = { critCap = true, table = true, damage = false } }, ns.DEFAULTS)
+ns.Migrate(old)
+check(old.show.critCap == true and old.show.table == nil and old.show.damage == nil, "the line choices leave show")
+check(old.shown.priest_shadow.table == true and old.shown.priest_holy.damage == false, "every priest spec has them")
+check(old.shown.warrior_arms == nil and old.version == ns.DEFAULTS.version, "no other class's")
+WM.class, WM.treeNames, WM.talents = "WARRIOR", { "Arms", "Fury", "Protection" }, { 0, 0, 0 }
+WM.Fire("PLAYER_TALENT_UPDATE")
+WM.RunTimers()
 
 WM.done = true

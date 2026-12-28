@@ -6,6 +6,16 @@ All notable changes to leStats. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- Add a stat (the owner's idea): the Lines tab's **Add a stat** menu lists every stat leStats knows that the spec's guide leaves out, by group (Melee, Ranged, Spell, Healing, Tank). An added stat goes to the bottom of the readout, shown; the arrows move it, a cross removes it, and it's judged against the game's own cap (spell hit on a Discipline priest: the 17% spell cap against a boss), with its tooltip and, in advanced mode, a row on the Targets tab. Saved per spec; the Lines tab's Defaults removes them (2026-12-28).
+
+### Changed
+
+- Which lines show is chosen per spec, like their order: hiding a stat on one spec no longer hides it on the others. Choices saved before carry over to each of the class's specs (2026-12-28).
+
 ## [1.0.0] - 2026-12-27
 
 The first full release: everything in 0.9.0-alpha, and the readout now grows from its centre.

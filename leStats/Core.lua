@@ -8,7 +8,7 @@ ns.ICON = "Interface\\AddOns\\leStats\\Media\\Icon"
 
 -- The saved settings' layout. Bump it when a later version moves or renames a setting, and carry
 -- the old one over in Migrate.
-local SCHEMA = 2
+local SCHEMA = 3
 
 local DEFAULTS = {
 	version = SCHEMA,
@@ -27,9 +27,10 @@ local DEFAULTS = {
 	compact = true,      -- one line; false: the block
 	fadeAlpha = 0.4,     -- its opacity out of combat with no hostile target
 	fadeHide = false,    -- hide it then instead
-	show = { table = false, critCap = false }, -- per line key: true turns on a line that's off by default
-	                                           -- (the attack table), false hides one that's on; and
-	                                           -- the crit cap beside crit
+	show = { critCap = false }, -- the crit cap beside crit (the Readout tab)
+	shown = {},          -- per profile key, per line key: true turns on a line that's off by default (the attack
+	                     -- table), false hides one that's on (the Lines tab's show boxes)
+	added = {},          -- per profile key: the line keys the player added to it, beyond its guide's
 	profile = nil,       -- a profile pinned with /lestats profile; nil: the talents choose (Profiles.lua)
 	order = {},          -- per profile key: its line keys in the player's order (the Lines tab); none: the guide's
 	advanced = false,    -- advanced mode: the Targets tab, and the player's own targets in use
@@ -62,6 +63,27 @@ local function Migrate(db)
 	if db.version < 2 then
 		-- 0.3.1: compact became the default (the block was before).
 		db.compact = true
+	end
+	if db.version < 3 then
+		-- 1.1.0: which lines show is chosen per spec; before, one choice (db.show[line key]) served
+		-- every spec. Each of the class's specs starts from the old choices.
+		local moved = {}
+		for key, v in pairs(db.show or {}) do
+			if key ~= "critCap" then moved[key] = v end
+		end
+		if next(moved) then
+			local _, class = UnitClass("player")
+			for key, p in pairs(ns.Guides.profiles) do
+				if not class or p.class == class then
+					local t = db.shown[key] or {}
+					for k, v in pairs(moved) do
+						if t[k] == nil then t[k] = v end
+					end
+					db.shown[key] = t
+				end
+			end
+		end
+		for key in pairs(moved) do db.show[key] = nil end
 	end
 	db.version = SCHEMA
 end

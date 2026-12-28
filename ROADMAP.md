@@ -481,6 +481,11 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
   (`release/leStats-0.9.0-alpha.zip`, tag `v0.9.0-alpha`).
 - **Released 1.0.0** (2026-12-27, the owner's call): 0.9.0-alpha plus the readout growing from
   its centre (`release/leStats-1.0.0.zip`, tag `v1.0.0`).
+- **Released 1.1.0** (2026-12-28, the owner's request: "users need to be able to add/remove
+  particular stats", e.g. spell hit on a Discipline priest for Razuvious' Mind Control): Add a
+  stat on the Lines tab (any stat leStats knows, per spec, judged against the game's cap, removed
+  with a cross), and the show boxes per spec (`release/leStats-1.1.0.zip`, tag `v1.1.0`; built
+  and released straight away, no -dev build, at the owner's word).
 - Step 8, advanced mode (2026-12-10, 0.8.0-dev): the switch on the General tab; the Targets tab
   (`UI/Targets.lua`: a spec picker, the guide's title, dates and link to copy, a box per line with
   a target and the guide's number beside it, Reset per line, Reset this spec and Reset all specs,
@@ -513,7 +518,7 @@ boss. Read through search results (Wowhead blocks direct reads); each will be ch
 
 ## Next
 
-Every step of the plan is done, released as 1.0.0. Next: what the owner and players find in game
+Every step of the plan is done, released as 1.0.0, then 1.1.0. Next: what the owner and players find in game
 (TESTING.md, including the spell hit talents check), then the guides read again as they change
 (`tools\update_data.cmd` says when), and the ideas below if wanted.
 

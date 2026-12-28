@@ -17,7 +17,8 @@ WeakAura, which it keeps full parity with.
 The plan is in ROADMAP.md (*The plan*), agreed 2026-11-30, and built in the
 steps under *Next*. Steps 1 (skeleton), 2 (melee maths), 3 (the readout), 4
 (profiles), 5 (hover tooltips), 6 (the other families), 7 (the options window),
-8 (advanced mode) and 9 (the release kit) are done, released as 1.0.0 (2026-12-27):
+8 (advanced mode) and 9 (the release kit) are done, released as 1.0.0 (2026-12-27);
+1.1.0 (2026-12-28) adds any stat to a spec:
 every spec has a profile picked from the talents and sees its lines on screen,
 each with a tooltip; the options have their own window, and advanced mode tunes
 targets. Next is what the owner finds in game. Discuss any change to the plan with the
@@ -63,8 +64,11 @@ pages, so cross-check every number with the WoWSims maths.
     snapshot of what the profile needs, keeps the last readable value of each
     stat while the game hides them (`Keep`, `Fetch`, `stale`), makes the
     profile's lines in its order (`key`, `label`, `text`, `short`, `status`,
-    `detail`, `optional`, `entry`; in the player's order per spec, `Entries`,
-    `Move`, `ns.db.order`; the player's own targets in advanced mode, `Tuned`,
+    `detail`, `optional`, `entry`, `profile`, `added`; in the player's order per
+    spec, `Entries`, `Move`, `ns.db.order`; the stats the player added to a spec
+    beyond its guide, `ProfileLines`, `Addable`, `Add`, `Remove`, `GROUPS`,
+    `ns.db.added`; which show, per spec, `Shown`, `SetShown`, `ns.db.shown`;
+    the player's own targets in advanced mode, `Tuned`,
     `SetTuned`, `ns.db.tuned`, marked `tuned`), the tooltip rows (`Levels`, 63
     down to the player's lowest level), the header and `/lestats status`. A guide's target
     assumes a boss and skill at the level's maximum; it moves as far as the
@@ -84,7 +88,8 @@ pages, so cross-check every number with the WoWSims maths.
   - The options window, in the house style (as Lecdm's): `UI/Theme.lua` (gold
     or class colour), `UI/Widgets.lua` (option rows and `UI.Stack`),
     `UI/Window.lua` (tabs, Defaults, resize, the Options → AddOns entry),
-    `UI/Pages.lua` (General, Readout, Lines), `UI/Targets.lua` (the Targets
+    `UI/Pages.lua` (General, Readout, Lines: show boxes, arrows, Add a stat and
+    the remove cross), `UI/Targets.lua` (the Targets
     tab, there only in advanced mode: a page's `shown`), `UI/Minimap.lua` (the
     minimap button and the addon compartment).
 - `tests/`: `run_tests.py` (the checks), `wowmock.lua` (a fake client: events

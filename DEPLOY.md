@@ -57,6 +57,9 @@ uploads). Between releases the version is `<next>-dev`.
 - 1.0.0, 2026-12-27: `release/leStats-1.0.0.zip`, tag `v1.0.0`; the first full release, for
   upload as a release (not an alpha or beta) on both sites. Since 0.9.0-alpha only the readout's
   growing from its centre changed and no files were added: `/reload` is enough after updating.
+- 1.1.0, 2026-12-28: `release/leStats-1.1.0.zip`, tag `v1.1.0`, a release on both sites: Add a
+  stat and per-spec show boxes. No files added: `/reload` is enough. Released straight from
+  1.0.0 without a -dev build (the owner's word).
 
 ## Configuration
 

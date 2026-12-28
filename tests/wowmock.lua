@@ -338,4 +338,30 @@ C_Traits = {
 function GetBuildInfo() return "1.60.1", "71139", "Nov 25 2026", 16001 end
 C_AddOns = { GetAddOnMetadata = function(_, key) return key == "Version" and M.version or nil end }
 
+
+-- A menu as Blizzard's MenuUtil hands a generator: titles, buttons (and their submenus).
+function M.Menu()
+	local function Node(text)
+		local n = { text = text, children = {}, titles = {} }
+		function n:CreateButton(t, onClick)
+			local c = Node(t)
+			c.onClick = onClick
+			table.insert(self.children, c)
+			return c
+		end
+		function n:CreateTitle(t) table.insert(self.titles, t) end
+		function n:CreateDivider() end
+		return n
+	end
+	return Node("root")
+end
+
+-- MenuUtil's context menu: built at once into WM.contextMenu.
+MenuUtil = {
+	CreateContextMenu = function(owner, generator)
+		M.contextMenu = M.Menu()
+		generator(owner, M.contextMenu)
+	end,
+}
+
 return M

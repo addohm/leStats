@@ -54,8 +54,10 @@ leStats opens the options window:
   how close to a target is amber, the crit cap, how it fades out of combat, and buttons to
   move it, show sample values or put it back
 - **Lines:** the spec in use (from your talents, or pinned), a show box and up and down arrows
-  for each of its lines (the order is saved per spec), and the tooltips (on or off, and how far
-  down the levels go)
+  for each of its lines, **Add a stat** for any stat its guide leaves out (spell hit on a
+  Discipline priest, for Mind Control on Razuvious), with a cross to remove it again, and the
+  tooltips (on or off, and how far down the levels go). What shows, what's added and the order
+  are saved per spec. An added stat is judged against the game's own cap, like the guide's.
 - **Targets** (advanced mode): your own target for any stat that has one, per spec, with the
   guide's number beside it and a Reset for each, or for the whole spec or every spec. Like the
   guides', yours is against a level 63 boss and moves the same way. A dim `*` marks it on the
